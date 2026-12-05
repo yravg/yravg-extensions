@@ -1,0 +1,19 @@
+{
+  "name": "@yravg/extensions",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Shared extension runtime, package format (.solx) and SDK for yravg apps (Solvarium, Clausarium).",
+  "license": "UNLICENSED",
+  "exports": {
+    "./runtime": "./js/runtime/core.js",
+    "./sdk": "./js/sdk/sol.js",
+    "./manifest": "./js/package/manifest.js",
+    "./solx": "./js/package/solx.js",
+    "./registry": "./js/package/localRegistry.js"
+  },
+  "scripts": {
+    "test": "node js/tests/test-plg-manifest.mjs && node js/tests/test-plg-shared-runtime.mjs && node js/tests/test-cases-parity.mjs"
+  },
+  "dependencies": { "fflate": "^0.8.3" }
+}

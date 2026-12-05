@@ -1,0 +1,712 @@
+{
+ "key": [
+  {
+   "in": "acme.lookahead",
+   "out": true
+  },
+  {
+   "in": "a.b",
+   "out": true
+  },
+  {
+   "in": "a.b.c.d",
+   "out": true
+  },
+  {
+   "in": "a.b.c.d.e",
+   "out": false
+  },
+  {
+   "in": "acme",
+   "out": false
+  },
+  {
+   "in": "Acme.x",
+   "out": false
+  },
+  {
+   "in": "-a.b",
+   "out": false
+  },
+  {
+   "in": "a-.b",
+   "out": true
+  },
+  {
+   "in": "0a.1b",
+   "out": true
+  },
+  {
+   "in": "acme.look_ahead",
+   "out": false
+  },
+  {
+   "in": "acme..x",
+   "out": false
+  },
+  {
+   "in": "",
+   "out": false
+  },
+  {
+   "in": "a.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "out": true
+  },
+  {
+   "in": "a.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "out": false
+  },
+  {
+   "in": "acme:x.y",
+   "out": false
+  },
+  {
+   "in": "acme.x ",
+   "out": false
+  }
+ ],
+ "semver": [
+  {
+   "in": "1.2.0",
+   "out": true
+  },
+  {
+   "in": "0.0.0",
+   "out": true
+  },
+  {
+   "in": "01.2.3",
+   "out": false
+  },
+  {
+   "in": "1.2",
+   "out": false
+  },
+  {
+   "in": "1.2.3-beta.1",
+   "out": true
+  },
+  {
+   "in": "1.2.3-",
+   "out": false
+  },
+  {
+   "in": "1.2.3-aaaaaaaaaaaaaaaaaaaa",
+   "out": true
+  },
+  {
+   "in": "1.2.3-aaaaaaaaaaaaaaaaaaaaa",
+   "out": false
+  },
+  {
+   "in": "99999.0.0",
+   "out": true
+  },
+  {
+   "in": "100000.0.0",
+   "out": false
+  },
+  {
+   "in": "1.2.3-rc_1",
+   "out": false
+  },
+  {
+   "in": "v1.2.3",
+   "out": false
+  },
+  {
+   "in": "1.2.3+b",
+   "out": false
+  },
+  {
+   "in": "1.2.3-a-b",
+   "out": true
+  },
+  {
+   "in": "",
+   "out": false
+  }
+ ],
+ "app": [
+  {
+   "in": "solvarium",
+   "out": true
+  },
+  {
+   "in": "clausarium",
+   "out": true
+  },
+  {
+   "in": "milestone",
+   "out": true
+  },
+  {
+   "in": "hub-2",
+   "out": true
+  },
+  {
+   "in": "Hub",
+   "out": false
+  },
+  {
+   "in": "2hub",
+   "out": false
+  },
+  {
+   "in": "a",
+   "out": true
+  },
+  {
+   "in": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "out": true
+  },
+  {
+   "in": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "out": false
+  },
+  {
+   "in": "a_b",
+   "out": false
+  },
+  {
+   "in": "",
+   "out": false
+  }
+ ],
+ "path": [
+  {
+   "in": "main.js",
+   "out": null
+  },
+  {
+   "in": "win/index.html",
+   "out": null
+  },
+  {
+   "in": "",
+   "out": "path must be a non-empty string"
+  },
+  {
+   "in": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "out": null
+  },
+  {
+   "in": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "out": "path is over 200 characters"
+  },
+  {
+   "in": "a\\b",
+   "out": "path uses a backslash"
+  },
+  {
+   "in": "c:/x",
+   "out": "path has a drive or a scheme"
+  },
+  {
+   "in": "http://x",
+   "out": "path has a drive or a scheme"
+  },
+  {
+   "in": "/abs",
+   "out": "path is absolute"
+  },
+  {
+   "in": "a//b",
+   "out": "path has an empty, \".\" or \"..\" segment"
+  },
+  {
+   "in": "./a",
+   "out": "path has an empty, \".\" or \"..\" segment"
+  },
+  {
+   "in": "a/../b",
+   "out": "path has an empty, \".\" or \"..\" segment"
+  },
+  {
+   "in": "a/.",
+   "out": "path has an empty, \".\" or \"..\" segment"
+  },
+  {
+   "in": "a<b",
+   "out": "path has a character that is not allowed"
+  },
+  {
+   "in": "a\u0001b",
+   "out": "path has a character that is not allowed"
+  },
+  {
+   "in": "q?",
+   "out": "path has a character that is not allowed"
+  },
+  {
+   "in": "x*",
+   "out": "path has a character that is not allowed"
+  },
+  {
+   "in": "__proto__/a",
+   "out": "path has a segment named __proto__, constructor or prototype"
+  },
+  {
+   "in": "a/constructor",
+   "out": "path has a segment named __proto__, constructor or prototype"
+  },
+  {
+   "in": "prototype",
+   "out": "path has a segment named __proto__, constructor or prototype"
+  },
+  {
+   "in": "ok-1.2/file_x.json",
+   "out": null
+  },
+  {
+   "in": "1:2",
+   "out": null
+  },
+  {
+   "in": "é/ok",
+   "out": null
+  }
+ ],
+ "cmp": [
+  {
+   "a": "1.0.0",
+   "b": "1.0.0",
+   "out": 0
+  },
+  {
+   "a": "1.0.0",
+   "b": "1.0.1",
+   "out": -1
+  },
+  {
+   "a": "2.0.0",
+   "b": "1.9.9",
+   "out": 1
+  },
+  {
+   "a": "1.0.0-rc.1",
+   "b": "1.0.0",
+   "out": -1
+  },
+  {
+   "a": "1.0.0-a",
+   "b": "1.0.0-b",
+   "out": -1
+  },
+  {
+   "a": "1.10.0",
+   "b": "1.9.0",
+   "out": 1
+  },
+  {
+   "a": "x",
+   "b": "0.0.0",
+   "out": 0
+  },
+  {
+   "a": "1.0.0-b",
+   "b": "1.0.0-a",
+   "out": 1
+  },
+  {
+   "a": "0.0.1",
+   "b": "junk",
+   "out": 1
+  }
+ ],
+ "core": [
+  {
+   "manifest": {
+    "key": "acme.counter",
+    "name": "Counter",
+    "version": "1.0.0",
+    "apps": [
+     "solvarium",
+     "milestone"
+    ],
+    "scopes": [
+     "schedule:read"
+    ],
+    "appScopes": {
+     "milestone": [
+      "milestones:read"
+     ]
+    }
+   },
+   "app": "milestone",
+   "scopes": [
+    "milestones:read",
+    "milestones:write"
+   ],
+   "errors": []
+  },
+  {
+   "manifest": null,
+   "app": "milestone",
+   "scopes": [
+    "milestones:read",
+    "milestones:write"
+   ],
+   "errors": [
+    "the manifest must be an object"
+   ]
+  },
+  {
+   "manifest": "text",
+   "app": "milestone",
+   "scopes": [
+    "milestones:read",
+    "milestones:write"
+   ],
+   "errors": [
+    "the manifest must be an object"
+   ]
+  },
+  {
+   "manifest": [],
+   "app": "milestone",
+   "scopes": [
+    "milestones:read",
+    "milestones:write"
+   ],
+   "errors": [
+    "key must be reverse-domain lower case, like acme.lookahead",
+    "name is required",
+    "version must be semver, like 1.2.0",
+    "apps must list the apps it runs in"
+   ]
+  },
+  {
+   "manifest": {},
+   "app": "milestone",
+   "scopes": [
+    "milestones:read",
+    "milestones:write"
+   ],
+   "errors": [
+    "key must be reverse-domain lower case, like acme.lookahead",
+    "name is required",
+    "version must be semver, like 1.2.0",
+    "apps must list the apps it runs in"
+   ]
+  },
+  {
+   "manifest": {
+    "key": "Bad",
+    "name": "Counter",
+    "version": "1.0.0",
+    "apps": [
+     "solvarium",
+     "milestone"
+    ],
+    "scopes": [
+     "schedule:read"
+    ],
+    "appScopes": {
+     "milestone": [
+      "milestones:read"
+     ]
+    }
+   },
+   "app": "milestone",
+   "scopes": [
+    "milestones:read",
+    "milestones:write"
+   ],
+   "errors": [
+    "key must be reverse-domain lower case, like acme.lookahead"
+   ]
+  },
+  {
+   "manifest": {
+    "key": "acme.counter",
+    "name": "  ",
+    "version": "1.0.0",
+    "apps": [
+     "solvarium",
+     "milestone"
+    ],
+    "scopes": [
+     "schedule:read"
+    ],
+    "appScopes": {
+     "milestone": [
+      "milestones:read"
+     ]
+    }
+   },
+   "app": "milestone",
+   "scopes": [
+    "milestones:read",
+    "milestones:write"
+   ],
+   "errors": [
+    "name is required"
+   ]
+  },
+  {
+   "manifest": {
+    "key": "acme.counter",
+    "name": "Counter",
+    "version": "one",
+    "apps": [
+     "solvarium",
+     "milestone"
+    ],
+    "scopes": [
+     "schedule:read"
+    ],
+    "appScopes": {
+     "milestone": [
+      "milestones:read"
+     ]
+    }
+   },
+   "app": "milestone",
+   "scopes": [
+    "milestones:read",
+    "milestones:write"
+   ],
+   "errors": [
+    "version must be semver, like 1.2.0"
+   ]
+  },
+  {
+   "manifest": {
+    "key": "acme.counter",
+    "name": "Counter",
+    "version": "1.0.0",
+    "apps": [],
+    "scopes": [
+     "schedule:read"
+    ],
+    "appScopes": {
+     "milestone": [
+      "milestones:read"
+     ]
+    }
+   },
+   "app": "milestone",
+   "scopes": [
+    "milestones:read",
+    "milestones:write"
+   ],
+   "errors": [
+    "apps must list the apps it runs in"
+   ]
+  },
+  {
+   "manifest": {
+    "key": "acme.counter",
+    "name": "Counter",
+    "version": "1.0.0",
+    "apps": [
+     "Solvarium"
+    ],
+    "scopes": [
+     "schedule:read"
+    ],
+    "appScopes": {
+     "milestone": [
+      "milestones:read"
+     ]
+    }
+   },
+   "app": "milestone",
+   "scopes": [
+    "milestones:read",
+    "milestones:write"
+   ],
+   "errors": [
+    "apps must list the apps it runs in"
+   ]
+  },
+  {
+   "manifest": {
+    "key": "acme.counter",
+    "name": "Counter",
+    "version": "1.0.0",
+    "apps": [
+     "solvarium"
+    ],
+    "scopes": [
+     "schedule:read"
+    ],
+    "appScopes": {
+     "milestone": [
+      "milestones:read"
+     ]
+    }
+   },
+   "app": "milestone",
+   "scopes": [
+    "milestones:read",
+    "milestones:write"
+   ],
+   "errors": [
+    "apps does not include \"milestone\""
+   ]
+  },
+  {
+   "manifest": {
+    "key": "acme.counter",
+    "name": "Counter",
+    "version": "1.0.0",
+    "apps": [
+     "solvarium",
+     "milestone"
+    ],
+    "scopes": [
+     "schedule:read"
+    ]
+   },
+   "app": "milestone",
+   "scopes": [
+    "milestones:read",
+    "milestones:write"
+   ],
+   "errors": [
+    "scope \"schedule:read\" is not one milestone grants"
+   ]
+  },
+  {
+   "manifest": {
+    "key": "acme.counter",
+    "name": "Counter",
+    "version": "1.0.0",
+    "apps": [
+     "solvarium",
+     "milestone"
+    ],
+    "scopes": [
+     "schedule:read"
+    ],
+    "appScopes": {
+     "milestone": [
+      "milestones:read",
+      "x:y"
+     ]
+    }
+   },
+   "app": "milestone",
+   "scopes": [
+    "milestones:read",
+    "milestones:write"
+   ],
+   "errors": [
+    "scope \"x:y\" is not one milestone grants"
+   ]
+  },
+  {
+   "manifest": {
+    "key": "acme.counter",
+    "name": "Counter",
+    "version": "1.0.0",
+    "apps": [
+     "solvarium",
+     "milestone"
+    ],
+    "scopes": [
+     "schedule:read"
+    ],
+    "appScopes": {
+     "milestone": "milestones:read"
+    }
+   },
+   "app": "milestone",
+   "scopes": [
+    "milestones:read",
+    "milestones:write"
+   ],
+   "errors": [
+    "scopes must be a list"
+   ]
+  },
+  {
+   "manifest": {
+    "key": "acme.counter",
+    "name": "Counter",
+    "version": "1.0.0",
+    "apps": [
+     "solvarium",
+     "milestone"
+    ],
+    "scopes": [
+     "milestones:write"
+    ],
+    "appScopes": {
+     "milestone": null
+    }
+   },
+   "app": "milestone",
+   "scopes": [
+    "milestones:read",
+    "milestones:write"
+   ],
+   "errors": []
+  },
+  {
+   "manifest": {
+    "key": "acme.counter",
+    "name": "Counter",
+    "version": "1.0.0",
+    "apps": [
+     "solvarium",
+     "milestone"
+    ],
+    "scopes": [
+     "schedule:read"
+    ],
+    "appScopes": {
+     "milestone": [
+      1,
+      "milestones:write"
+     ]
+    }
+   },
+   "app": "milestone",
+   "scopes": [
+    "milestones:read",
+    "milestones:write"
+   ],
+   "errors": [
+    "scope \"1\" is not one milestone grants"
+   ]
+  },
+  {
+   "manifest": {
+    "key": "a.b",
+    "name": "n",
+    "version": "1.0.0",
+    "apps": [
+     "milestone"
+    ]
+   },
+   "app": "milestone",
+   "scopes": [
+    "milestones:read",
+    "milestones:write"
+   ],
+   "errors": []
+  }
+ ],
+ "errorCodes": [
+  "SCOPE_DENIED",
+  "ROLE_DENIED",
+  "NOT_FOUND",
+  "VALIDATION",
+  "CONFLICT",
+  "VIEWER",
+  "READ_ONLY_PROJECT",
+  "RATE_LIMITED",
+  "TIMEOUT",
+  "QUOTA_EXCEEDED",
+  "INTERNAL"
+ ],
+ "limits": {
+  "MAX_PACKAGE_BYTES": 33554432,
+  "MAX_FILE_BYTES": 8388608,
+  "MAX_COMPONENT_BYTES": 2097152,
+  "MAX_ENTRIES": 2000
+ }
+}
