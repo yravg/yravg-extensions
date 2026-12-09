@@ -16,6 +16,7 @@ cargo test --release; cargo build --release --target wasm32-unknown-unknown -p y
 | Item | State | Evidence |
 |---|---|---|
 | EXT-001 repo + JS copy + Rust core | done | first commit; npm test: 86 + 15 pass, cases current; cargo test: 102 cases equal; clippy clean; wasm32 builds |
+| UI parts doc | done, PR open (owner approves) | `docs/ui-parts.md`: slot map for 28 placements, 4 openAs, 5 mod points; 6 naming gaps listed, no code renamed; npm test green |
 | EXT-002..006 | open | docs/ARCHITECTURE.md |
 
 ## Notes
