@@ -1,0 +1,10 @@
+[package]
+name = "yravg-feedback-core"
+version = "0.1.0"
+description = "App-neutral feedback inbox for yravg apps: note model, inbox states, claim / fixed flow, on-disk store."
+edition.workspace = true
+license-file = "../../LICENSE"
+publish.workspace = true
+
+[dependencies]
+serde_json = "1"

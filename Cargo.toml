@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/yravg-ext-core"]
+members = ["crates/yravg-ext-core", "crates/yravg-access-core", "crates/yravg-feedback-core"]
 
 [workspace.package]
 edition = "2021"
