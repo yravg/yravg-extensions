@@ -20,6 +20,8 @@ runtime and SDK every app plugs into through an adapter, and an app-neutral Rust
 `manifest.js` still holds Solvarium's own placements, scopes and contribution points. Splitting it into a neutral
 part plus per-app tables is the next card (EXT-002).
 
+UI slot names: [docs/ui-parts.md](docs/ui-parts.md) maps every placement, `openAs` and mod point to the yravg standard UI part name.
+
 ## Develop
 
 ```sh
