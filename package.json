@@ -3,17 +3,26 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Shared extension runtime, package format (.solx) and SDK for yravg apps (Solvarium, Clausarium).",
+  "description": "Shared extension runtime, package format (.solx), SDK, and the People & Access / Feedback inbox parts for yravg apps.",
   "license": "UNLICENSED",
   "exports": {
     "./runtime": "./js/runtime/core.js",
     "./sdk": "./js/sdk/sol.js",
     "./manifest": "./js/package/manifest.js",
     "./solx": "./js/package/solx.js",
-    "./registry": "./js/package/localRegistry.js"
+    "./registry": "./js/package/localRegistry.js",
+    "./access/rules": "./js/access/rules.js",
+    "./access/client": "./js/access/client.js",
+    "./access/panel-model": "./js/access/panel-model.js",
+    "./feedback/rules": "./js/feedback/rules.js",
+    "./ui/people-access": "./js/ui/people-access.js",
+    "./ui/feedback-inbox": "./js/ui/feedback-inbox.js",
+    "./ui/sign-in": "./js/ui/sign-in.js",
+    "./ui/access-feedback.css": "./js/ui/access-feedback.css",
+    "./adapters/reference-access-feedback": "./js/adapters/reference-access-feedback.js"
   },
   "scripts": {
-    "test": "node js/tests/test-plg-manifest.mjs && node js/tests/test-plg-shared-runtime.mjs && node js/tests/test-cases-parity.mjs"
+    "test": "node js/tests/test-plg-manifest.mjs && node js/tests/test-plg-shared-runtime.mjs && node js/tests/test-cases-parity.mjs && node js/tests/test-access-feedback.mjs"
   },
   "dependencies": { "fflate": "^0.8.3" }
 }

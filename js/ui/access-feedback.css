@@ -1,0 +1,70 @@
+/* People & Access, Feedback inbox and Sign-in parts. The app plugs in its tokens by defining the --yx-* variables
+   (for example in its own token file: --yx-bg: var(--bg);). The fallbacks are CSS system colours, so the parts read
+   in light and dark without the app's tokens. No raw colours or pixel font sizes here. */
+.yx-pa, .yx-fb, .yx-login {
+  --yx-bg-l: var(--yx-bg, Canvas);
+  --yx-fg-l: var(--yx-fg, CanvasText);
+  --yx-muted-l: var(--yx-muted, GrayText);
+  --yx-line-l: var(--yx-line, GrayText);
+  --yx-accent-l: var(--yx-accent, Highlight);
+  --yx-accent-fg-l: var(--yx-accent-fg, HighlightText);
+  --yx-bad-l: var(--yx-bad, LinkText);
+  --yx-gap-l: var(--yx-gap, 0.5rem);
+  --yx-radius-l: var(--yx-radius, 0.375rem);
+  --yx-font-l: var(--yx-font-size, 0.875rem);
+  --yx-small-l: var(--yx-font-size-small, 0.8125rem);
+  background: var(--yx-bg-l);
+  color: var(--yx-fg-l);
+  font-size: var(--yx-font-l);
+  display: flex;
+  flex-direction: column;
+  gap: var(--yx-gap-l);
+  min-width: 0;
+  height: 100%;
+}
+.yx-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--yx-gap-l); }
+.yx-sp { flex: 1 1 auto; }
+.yx-seg, .yx-chips { display: inline-flex; flex-wrap: wrap; gap: 0.25rem; }
+.yx-btn, .yx-chip {
+  font: inherit; color: inherit; background: transparent; cursor: pointer; min-height: 2rem;
+  border: 1px solid var(--yx-line-l); border-radius: var(--yx-radius-l); padding: 0.25rem 0.625rem;
+}
+.yx-chip { border-radius: 999rem; }
+.yx-btn.on, .yx-chip.on, .yx-btn.primary { background: var(--yx-accent-l); color: var(--yx-accent-fg-l); border-color: var(--yx-accent-l); }
+.yx-btn.danger { border-color: var(--yx-bad-l); color: var(--yx-bad-l); }
+.yx-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.yx-btn:focus-visible, .yx-chip:focus-visible, .yx-grip:focus-visible, .yx-input:focus-visible { outline: 2px solid var(--yx-accent-l); outline-offset: 1px; }
+.yx-input { font: inherit; color: inherit; background: var(--yx-bg-l); border: 1px solid var(--yx-line-l); border-radius: var(--yx-radius-l); padding: 0.25rem 0.5rem; min-width: 0; }
+.yx-field { display: flex; flex-direction: column; gap: 0.25rem; }
+.yx-box { border: 1px solid var(--yx-line-l); border-radius: var(--yx-radius-l); display: flex; flex-direction: column; gap: 0.25rem; }
+.yx-sub, .yx-note { color: var(--yx-muted-l); font-size: var(--yx-small-l); }
+.yx-err { color: var(--yx-bad-l); }
+.yx-msg { color: var(--yx-fg-l); }
+.yx-split { display: flex; flex: 1 1 auto; min-height: 0; min-width: 0; }
+.yx-list { flex: 1 1 auto; min-width: 0; overflow: auto; }
+.yx-side { flex: 0 0 auto; overflow: auto; padding: 0 var(--yx-gap-l); max-width: 100%; }
+.yx-fb .yx-side { flex: 1 1 50%; }
+.yx-grip { flex: 0 0 0.5rem; cursor: col-resize; border-left: 1px solid var(--yx-line-l); }
+.yx-table { width: 100%; border-collapse: collapse; }
+.yx-table th, .yx-table td { text-align: left; padding: 0.25rem 0.375rem; border-bottom: 1px solid var(--yx-line-l); vertical-align: top; }
+.yx-table tr.on { outline: 1px solid var(--yx-accent-l); }
+.yx-table tr.off { color: var(--yx-muted-l); }
+.yx-row { border-bottom: 1px solid var(--yx-line-l); padding: var(--yx-gap-l) 0; display: flex; flex-direction: column; gap: 0.25rem; }
+.yx-row.on { outline: 1px solid var(--yx-accent-l); }
+.yx-row-hd { display: flex; justify-content: space-between; gap: var(--yx-gap-l); }
+.yx-pill { border: 1px solid var(--yx-line-l); border-radius: 999rem; padding: 0 0.5rem; font-size: var(--yx-small-l); }
+.yx-pill.fixed { border-color: var(--yx-accent-l); }
+.yx-md { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 50vh; overflow: auto; border: 1px solid var(--yx-line-l); border-radius: var(--yx-radius-l); padding: var(--yx-gap-l); }
+.yx-pass { border: 1px solid var(--yx-accent-l); border-radius: var(--yx-radius-l); padding: var(--yx-gap-l); display: flex; flex-direction: column; gap: 0.25rem; }
+.yx-pass code { font-size: var(--yx-font-l); user-select: all; }
+.yx-chip-user { display: inline-flex; align-items: center; gap: var(--yx-gap-l); }
+.yx-login { align-items: center; justify-content: center; min-height: 100vh; padding: 1rem; box-sizing: border-box; }
+.yx-card { display: flex; flex-direction: column; gap: 0.75rem; width: 100%; max-width: 24rem; }
+.yx-brand { display: flex; align-items: center; gap: var(--yx-gap-l); }
+.yx-mark { display: inline-grid; place-items: center; width: 2rem; height: 2rem; border-radius: var(--yx-radius-l); background: var(--yx-accent-l); color: var(--yx-accent-fg-l); }
+.yx-title { margin: 0; font-size: 1.25rem; }
+@media (max-width: 600px) {
+  .yx-split { flex-direction: column; }
+  .yx-grip { display: none; }
+  .yx-side { width: auto !important; padding: 0; }
+}
