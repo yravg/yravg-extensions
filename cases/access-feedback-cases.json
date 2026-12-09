@@ -1,0 +1,833 @@
+{
+ "userId": [
+  {
+   "in": "ana",
+   "out": true
+  },
+  {
+   "in": "a-1",
+   "out": true
+  },
+  {
+   "in": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "out": true
+  },
+  {
+   "in": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "out": false
+  },
+  {
+   "in": "",
+   "out": false
+  },
+  {
+   "in": "Ana",
+   "out": false
+  },
+  {
+   "in": "a_b",
+   "out": false
+  },
+  {
+   "in": "a b",
+   "out": false
+  },
+  {
+   "in": "a.b",
+   "out": false
+  },
+  {
+   "in": "-",
+   "out": true
+  },
+  {
+   "in": "9",
+   "out": true
+  }
+ ],
+ "emails": [
+  {
+   "in": [
+    "Ana@Example.test"
+   ],
+   "out": {
+    "ok": true,
+    "emails": [
+     "ana@example.test"
+    ]
+   }
+  },
+  {
+   "in": [
+    " a@x.test ",
+    "",
+    "B@Y.test"
+   ],
+   "out": {
+    "ok": true,
+    "emails": [
+     "a@x.test",
+     "b@y.test"
+    ]
+   }
+  },
+  {
+   "in": [
+    "no-at"
+   ],
+   "out": {
+    "ok": false,
+    "error": "every e-mail needs an @"
+   }
+  },
+  {
+   "in": [],
+   "out": {
+    "ok": true,
+    "emails": []
+   }
+  },
+  {
+   "in": [
+    "a@b",
+    "a b@c"
+   ],
+   "out": {
+    "ok": false,
+    "error": "every e-mail needs an @"
+   }
+  },
+  {
+   "in": [
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx@y.test"
+   ],
+   "out": {
+    "ok": false,
+    "error": "every e-mail needs an @"
+   }
+  }
+ ],
+ "seesProject": [
+  {
+   "in": {
+    "access": "admin",
+    "projects": [],
+    "id": "p1"
+   },
+   "out": true
+  },
+  {
+   "in": {
+    "access": "top",
+    "projects": [
+     "p2"
+    ],
+    "id": "p1"
+   },
+   "out": true
+  },
+  {
+   "in": {
+    "access": "member",
+    "projects": [
+     "P1"
+    ],
+    "id": "p1"
+   },
+   "out": true
+  },
+  {
+   "in": {
+    "access": "member",
+    "projects": [
+     "p2"
+    ],
+    "id": "p1"
+   },
+   "out": false
+  },
+  {
+   "in": {
+    "access": "member",
+    "projects": [
+     "*"
+    ],
+    "id": "any"
+   },
+   "out": true
+  },
+  {
+   "in": {
+    "access": "member",
+    "projects": [],
+    "id": "p1"
+   },
+   "out": false
+  }
+ ],
+ "guestAllows": [
+  {
+   "in": [
+    "GET",
+    "/api/projects"
+   ],
+   "out": true,
+   "rules": {
+    "get_prefixes": [
+     "/api/projects",
+     "/api/letters"
+    ],
+    "post_exact": [
+     "/api/feedback"
+    ]
+   }
+  },
+  {
+   "in": [
+    "GET",
+    "/api/projects/p1/files"
+   ],
+   "out": true,
+   "rules": {
+    "get_prefixes": [
+     "/api/projects",
+     "/api/letters"
+    ],
+    "post_exact": [
+     "/api/feedback"
+    ]
+   }
+  },
+  {
+   "in": [
+    "HEAD",
+    "/api/letters"
+   ],
+   "out": true,
+   "rules": {
+    "get_prefixes": [
+     "/api/projects",
+     "/api/letters"
+    ],
+    "post_exact": [
+     "/api/feedback"
+    ]
+   }
+  },
+  {
+   "in": [
+    "GET",
+    "/api/projectsx"
+   ],
+   "out": false,
+   "rules": {
+    "get_prefixes": [
+     "/api/projects",
+     "/api/letters"
+    ],
+    "post_exact": [
+     "/api/feedback"
+    ]
+   }
+  },
+  {
+   "in": [
+    "POST",
+    "/api/projects"
+   ],
+   "out": false,
+   "rules": {
+    "get_prefixes": [
+     "/api/projects",
+     "/api/letters"
+    ],
+    "post_exact": [
+     "/api/feedback"
+    ]
+   }
+  },
+  {
+   "in": [
+    "POST",
+    "/api/feedback"
+   ],
+   "out": true,
+   "rules": {
+    "get_prefixes": [
+     "/api/projects",
+     "/api/letters"
+    ],
+    "post_exact": [
+     "/api/feedback"
+    ]
+   }
+  },
+  {
+   "in": [
+    "GET",
+    "/api/feedback"
+   ],
+   "out": false,
+   "rules": {
+    "get_prefixes": [
+     "/api/projects",
+     "/api/letters"
+    ],
+    "post_exact": [
+     "/api/feedback"
+    ]
+   }
+  },
+  {
+   "in": [
+    "PATCH",
+    "/api/feedback/FB-1"
+   ],
+   "out": false,
+   "rules": {
+    "get_prefixes": [
+     "/api/projects",
+     "/api/letters"
+    ],
+    "post_exact": [
+     "/api/feedback"
+    ]
+   }
+  },
+  {
+   "in": [
+    "POST",
+    "/api/feedback/x"
+   ],
+   "out": false,
+   "rules": {
+    "get_prefixes": [
+     "/api/projects",
+     "/api/letters"
+    ],
+    "post_exact": [
+     "/api/feedback"
+    ]
+   }
+  },
+  {
+   "in": [
+    "get",
+    "/api/letters/1"
+   ],
+   "out": true,
+   "rules": {
+    "get_prefixes": [
+     "/api/projects",
+     "/api/letters"
+    ],
+    "post_exact": [
+     "/api/feedback"
+    ]
+   }
+  },
+  {
+   "in": [
+    "GET",
+    "/api/admin/users"
+   ],
+   "out": false,
+   "rules": {
+    "get_prefixes": [
+     "/api/projects",
+     "/api/letters"
+    ],
+    "post_exact": [
+     "/api/feedback"
+    ]
+   }
+  }
+ ],
+ "adminOnly": [
+  {
+   "in": [
+    "GET",
+    "/api/admin"
+   ],
+   "out": true,
+   "rules": {
+    "prefixes": [
+     "/api/admin",
+     "/api/fs"
+    ],
+    "exempt": [
+     "/api/fs/upload"
+    ],
+    "write_prefixes": [
+     "/api/settings"
+    ]
+   }
+  },
+  {
+   "in": [
+    "DELETE",
+    "/api/admin/users/x"
+   ],
+   "out": true,
+   "rules": {
+    "prefixes": [
+     "/api/admin",
+     "/api/fs"
+    ],
+    "exempt": [
+     "/api/fs/upload"
+    ],
+    "write_prefixes": [
+     "/api/settings"
+    ]
+   }
+  },
+  {
+   "in": [
+    "POST",
+    "/api/fs/upload"
+   ],
+   "out": false,
+   "rules": {
+    "prefixes": [
+     "/api/admin",
+     "/api/fs"
+    ],
+    "exempt": [
+     "/api/fs/upload"
+    ],
+    "write_prefixes": [
+     "/api/settings"
+    ]
+   }
+  },
+  {
+   "in": [
+    "GET",
+    "/api/fs/list"
+   ],
+   "out": true,
+   "rules": {
+    "prefixes": [
+     "/api/admin",
+     "/api/fs"
+    ],
+    "exempt": [
+     "/api/fs/upload"
+    ],
+    "write_prefixes": [
+     "/api/settings"
+    ]
+   }
+  },
+  {
+   "in": [
+    "GET",
+    "/api/settings"
+   ],
+   "out": false,
+   "rules": {
+    "prefixes": [
+     "/api/admin",
+     "/api/fs"
+    ],
+    "exempt": [
+     "/api/fs/upload"
+    ],
+    "write_prefixes": [
+     "/api/settings"
+    ]
+   }
+  },
+  {
+   "in": [
+    "PUT",
+    "/api/settings/theme"
+   ],
+   "out": true,
+   "rules": {
+    "prefixes": [
+     "/api/admin",
+     "/api/fs"
+    ],
+    "exempt": [
+     "/api/fs/upload"
+    ],
+    "write_prefixes": [
+     "/api/settings"
+    ]
+   }
+  },
+  {
+   "in": [
+    "GET",
+    "/api/administrator"
+   ],
+   "out": false,
+   "rules": {
+    "prefixes": [
+     "/api/admin",
+     "/api/fs"
+    ],
+    "exempt": [
+     "/api/fs/upload"
+    ],
+    "write_prefixes": [
+     "/api/settings"
+    ]
+   }
+  },
+  {
+   "in": [
+    "GET",
+    "/api/projects"
+   ],
+   "out": false,
+   "rules": {
+    "prefixes": [
+     "/api/admin",
+     "/api/fs"
+    ],
+    "exempt": [
+     "/api/fs/upload"
+    ],
+    "write_prefixes": [
+     "/api/settings"
+    ]
+   }
+  }
+ ],
+ "logLimit": [
+  {
+   "in": null,
+   "out": 300
+  },
+  {
+   "in": "",
+   "out": 300
+  },
+  {
+   "in": "10",
+   "out": 10
+  },
+  {
+   "in": "0",
+   "out": 1
+  },
+  {
+   "in": "5000",
+   "out": 2000
+  },
+  {
+   "in": "abc",
+   "out": 300
+  },
+  {
+   "in": " 42 ",
+   "out": 42
+  },
+  {
+   "in": "-3",
+   "out": 300
+  },
+  {
+   "in": "2000",
+   "out": 2000
+  },
+  {
+   "in": "1",
+   "out": 1
+  }
+ ],
+ "hidden": [
+  {
+   "in": {
+    "list": [
+     "Money",
+     " money ",
+     "none",
+     ""
+    ],
+    "known": []
+   },
+   "out": {
+    "ok": true,
+    "hidden": [
+     "money"
+    ]
+   }
+  },
+  {
+   "in": {
+    "list": [
+     "money@P1",
+     "money"
+    ],
+    "known": []
+   },
+   "out": {
+    "ok": true,
+    "hidden": [
+     "money"
+    ]
+   }
+  },
+  {
+   "in": {
+    "list": [
+     "icp@b4",
+     "icp@b3"
+    ],
+    "known": [
+     "icp"
+    ]
+   },
+   "out": {
+    "ok": true,
+    "hidden": [
+     "icp@b4",
+     "icp@b3"
+    ]
+   }
+  },
+  {
+   "in": {
+    "list": [
+     "nope"
+    ],
+    "known": [
+     "icp"
+    ]
+   },
+   "out": {
+    "ok": false,
+    "error": "unknown hidden part \"nope\""
+   }
+  },
+  {
+   "in": {
+    "list": [
+     "a b"
+    ],
+    "known": []
+   },
+   "out": {
+    "ok": false,
+    "error": "bad hidden part \"a b\": use part or part@project"
+   }
+  },
+  {
+   "in": {
+    "list": [
+     "x@"
+    ],
+    "known": []
+   },
+   "out": {
+    "ok": false,
+    "error": "bad hidden part \"x@\": use part or part@project"
+   }
+  },
+  {
+   "in": {
+    "list": [
+     "price_model@p-2"
+    ],
+    "known": []
+   },
+   "out": {
+    "ok": true,
+    "hidden": [
+     "price_model@p-2"
+    ]
+   }
+  }
+ ],
+ "passcodeShape": [
+  {
+   "in": "abcdefghjkmn",
+   "out": true
+  },
+  {
+   "in": "abcdefghjkm",
+   "out": false
+  },
+  {
+   "in": "abcdefghjkm0",
+   "out": false
+  },
+  {
+   "in": "ABCDEFGHJKMN",
+   "out": false
+  },
+  {
+   "in": "23456789abcd",
+   "out": true
+  },
+  {
+   "in": "abcdefghjkmnp",
+   "out": false
+  }
+ ],
+ "fbId": [
+  {
+   "in": "FB-20261201-093000-0a1f",
+   "out": true
+  },
+  {
+   "in": "FB-20261201-093000-0A1F",
+   "out": false
+  },
+  {
+   "in": "FB-2026120-093000-0a1f",
+   "out": false
+  },
+  {
+   "in": "fb-20261201-093000-0a1f",
+   "out": false
+  },
+  {
+   "in": "FB-20261201-093000-0a1g",
+   "out": false
+  },
+  {
+   "in": "../x",
+   "out": false
+  },
+  {
+   "in": "",
+   "out": false
+  },
+  {
+   "in": "FB-20261201-093000-0a1f0",
+   "out": false
+  }
+ ],
+ "fbStatus": [
+  {
+   "in": "open",
+   "out": true
+  },
+  {
+   "in": "in_progress",
+   "out": true
+  },
+  {
+   "in": "fixed",
+   "out": true
+  },
+  {
+   "in": "wont_fix",
+   "out": true
+  },
+  {
+   "in": "closed",
+   "out": false
+  },
+  {
+   "in": "",
+   "out": false
+  },
+  {
+   "in": "Open",
+   "out": false
+  }
+ ],
+ "fbCommit": [
+  {
+   "in": "",
+   "out": true
+  },
+  {
+   "in": "abc1234",
+   "out": true
+  },
+  {
+   "in": "abc123",
+   "out": false
+  },
+  {
+   "in": "ABCDEF0",
+   "out": true
+  },
+  {
+   "in": "g123456",
+   "out": false
+  },
+  {
+   "in": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "out": true
+  },
+  {
+   "in": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "out": false
+  }
+ ],
+ "fbClip": [
+  {
+   "in": {
+    "s": "hello",
+    "n": 5
+   },
+   "out": "hello"
+  },
+  {
+   "in": {
+    "s": "hello!",
+    "n": 5
+   },
+   "out": "hell…"
+  },
+  {
+   "in": {
+    "s": "héllo wörld",
+    "n": 4
+   },
+   "out": "hél…"
+  },
+  {
+   "in": {
+    "s": "",
+    "n": 3
+   },
+   "out": ""
+  },
+  {
+   "in": {
+    "s": "ab",
+    "n": 1
+   },
+   "out": "…"
+  }
+ ],
+ "fbSummary": [
+  {
+   "in": "# Design Feedback\n\n**Feedback:** The Save button is cut off\n",
+   "out": "The Save button is cut off"
+  },
+  {
+   "in": "# T\n**Screen:** x\nplain line",
+   "out": "plain line"
+  },
+  {
+   "in": "**Feedback:**\nfallback line",
+   "out": "fallback line"
+  },
+  {
+   "in": "",
+   "out": ""
+  },
+  {
+   "in": "# only heading",
+   "out": ""
+  },
+  {
+   "in": "**Feedback:** yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+   "out": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy…"
+  },
+  {
+   "in": "a\r\nb",
+   "out": "a"
+  }
+ ]
+}
