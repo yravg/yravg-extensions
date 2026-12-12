@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 
-// on / off flags never take a value; --k=v and --k v both work; a URL is never taken as a flag's value
+// on / off flags never take a value; a value flag takes the next word (a URL too: --boards-url <url>); --k=v works
 export const SWITCHES = new Set(['help', 'board-only']);
 export function parseArgs(argv) {
   const flags = {}, pos = [];
@@ -15,7 +15,7 @@ export function parseArgs(argv) {
     const eq = a.indexOf('=');
     if (eq > 2) { flags[a.slice(2, eq)] = a.slice(eq + 1); continue; }
     const k = a.slice(2), nx = argv[i + 1];
-    if (!SWITCHES.has(k) && nx != null && !nx.startsWith('--') && !/^https?:/.test(nx)) { flags[k] = nx; i++; } else flags[k] = true;
+    if (!SWITCHES.has(k) && nx != null && !nx.startsWith('--')) { flags[k] = nx; i++; } else flags[k] = true;
   }
   return { flags, pos, url: pos.find(a => /^https?:/.test(a)) || null };
 }
@@ -74,4 +74,10 @@ export async function sceneDrivers(dir, ids) {
   return out;
 }
 
-export const readJson = f => JSON.parse(fs.readFileSync(f, 'utf8'));
+// a settings file problem (missing, unreadable, not JSON): the CLI prints the message and exits 2
+export class SettingError extends Error {}
+export function readJson(f) {
+  let t;
+  try { t = fs.readFileSync(f, 'utf8'); } catch { throw new SettingError('file not found: ' + f); }
+  try { return JSON.parse(t); } catch (e) { throw new SettingError('not JSON: ' + f + ' (' + e.message + ')'); }
+}

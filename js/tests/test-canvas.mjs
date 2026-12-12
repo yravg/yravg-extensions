@@ -170,13 +170,29 @@ await t('manifest problems: shape of lint_boards.mjs --manifest output', () => {
   assert.deepEqual(V.manifestProblems([{ board: 'a', hash: 'h', screen: 'X1', states: [] }, { board: 'b', screen: 'F01', states: [{}] }, { board: 'c', hash: 'h', screen: 'F01', states: [{ state: 's' }] }, { board: 'd', hash: 'h', screen: 'F01', states: [{ state: 's' }] }]),
     ['a: screen X1 is not a Screen number', 'a: no states', 'b: no hash', 'b: a state without a name', 'c: screen F01 is on two boards', 'd: screen F01 is on two boards']);
   assert.ok(V.NOT_BUILT.test('Feature: Not built yet.')); assert.ok(!V.NOT_BUILT.test('Not built'));
+  assert.deepEqual(V.manifestProblems([{ board: 'a', hash: 'h', screen: 'F01', states: [{ state: 's' }, { state: 's' }] }]), ['a: state s is listed twice']);
 });
-await t('flags: positional URL, value flags, on / off flags, --k=v; a URL is never a flag value', () => {
+await t('flags: positional URL, value flags (a URL too), on / off flags never take a value, --k=v', () => {
   const a = parseArgs(['http://x/', '--only', 'F04,F19', '--board-only', '--tol', '30']);
   assert.equal(a.url, 'http://x/'); assert.deepEqual(a.flags, { only: 'F04,F19', 'board-only': true, tol: '30' });
-  const b = parseArgs(['--board-only', 'http://x/', '--max=2', '--out', 'http://y/']);
-  assert.equal(b.url, 'http://x/'); assert.deepEqual(b.flags, { 'board-only': true, max: '2', out: true });
+  const b = parseArgs(['--board-only', 'http://x/', '--max=2', '--boards-url', 'http://b/boards/', 'http://app/']);
+  assert.equal(b.url, 'http://x/'); assert.deepEqual(b.flags, { 'board-only': true, max: '2', 'boards-url': 'http://b/boards/' });
+  assert.equal(parseArgs(['--boards-url', 'http://b/', 'http://app/']).url, 'http://app/');
   assert.deepEqual(parseArgs(['--help', 'x']).flags, { help: true });
+});
+await t('setting errors exit 2 with a message: bare value flag, missing file, --only naming no board, no manifest', async () => {
+  const say = async argv => { const l = []; const code = await run(argv, 'check', x => l.push(x)); return [code, l.join(' | ')]; };
+  let [c, m] = await say(['--root', FX, '--diff']); assert.equal(c, 2); assert.match(m, /no value for --diff/);
+  [c, m] = await say(['--root', FX, '--diff', 'nope.json']); assert.equal(c, 2); assert.match(m, /file not found: .*nope\.json/);
+  [c, m] = await say(['--root', FX, '--diff', 'results.json', '--only', 'X2,Y01']); assert.equal(c, 2); assert.match(m, /names no board in the manifest: Y01/);
+  [c, m] = await say(['--root', FX, '--diff', 'results.json', '--only', 'x1']); assert.equal(c, 0, 'x1 is X01 in another spelling');
+  [c, m] = await say(['http://127.0.0.1:9/', '--root', path.join(FX, 'boards'), '--boards', '.']); // no config there: no manifest
+  assert.equal(c, 2); assert.match(m, /no manifest/, 'stops before any browser run');
+});
+await t('a check where every state is skipped fails (nothing checked is not a pass)', async () => {
+  const l = [];
+  assert.equal(await run(['--root', FX, '--diff', 'results.json', '--only', 'X01', '--skip', 'X01:one,X01:two'], 'check', x => l.push(x)), 1);
+  assert.ok(l.includes('FAIL nothing checked: every state is skipped or out of scope'));
 });
 await t('check CLI on an earlier run (--diff, no browser): lock + one line per state, exit 1 on a FAIL', async () => {
   const lines = [];

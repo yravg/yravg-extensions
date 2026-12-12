@@ -3,10 +3,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { parseArgs, loadConfig, boardHashes, sceneDrivers, readJson } from './cli.js';
+import { parseArgs, loadConfig, boardHashes, sceneDrivers, readJson, SettingError, SWITCHES } from './cli.js';
 import { runBoardDiff } from './board-diff.js';
 import { verdicts, summary, manifestProblems } from './states-core.js';
-import { checkLock } from './screens.js';
+import { checkLock, normNumber } from './screens.js';
 
 export const USAGE = `usage: yravg-canvas-check <app-url> [flags]     (node js/canvas/check.mjs)
   --manifest <canvas-states.json>   spec-to-canvas lint_boards.mjs --manifest output (config: manifest)
@@ -25,8 +25,14 @@ const list = v => (v && v !== true ? String(v).split(',').map(s => s.trim()).fil
 // mode 'check' (the gate) exits 1 on any FAIL; 'board-diff' and 'states' (Milestonium's single steps) exit 0 after a
 // run, as Milestonium's tools did. Every mode exits 1 on a bad manifest and 2 when a setting is missing.
 export async function run(argv, mode = 'check', log = l => console.log(l)) {
+  try { return await runChecked(argv, mode, log); } catch (e) { if (e instanceof SettingError) { log(e.message); return 2; } throw e; }
+}
+
+async function runChecked(argv, mode, log) {
   const { flags, url } = parseArgs(argv);
   if (flags.help) { log(USAGE); return 0; }
+  const bare = Object.keys(flags).filter(k => flags[k] === true && !SWITCHES.has(k));
+  if (bare.length) { log('no value for ' + bare.map(k => '--' + k).join(', ')); return 2; }
   const root = path.resolve(flags.root && flags.root !== true ? flags.root : process.cwd());
   const cfg = await loadConfig(root, flags.config && flags.config !== true ? flags.config : '');
   const pick = k => (flags[k] && flags[k] !== true ? flags[k] : cfg[k] || '');
@@ -55,7 +61,13 @@ export async function run(argv, mode = 'check', log = l => console.log(l)) {
     failed += lock.length;
   }
 
-  const only = list(flags.only);
+  // --only names whole boards, in any spelling of their number; a name not in the manifest is a setting error
+  const only = list(flags.only) && list(flags.only).map(n => normNumber(n) || n);
+  if (only && manifest) {
+    const unknown = only.filter(n => !manifest.some(b => b.screen === n));
+    if (unknown.length) { log('--only names no board in the manifest: ' + unknown.join(', ')); return 2; }
+  }
+  if (mode !== 'board-diff' && !flags['board-only'] && !manifest) { log('no manifest: --manifest <canvas-states.json> or manifest in canvas-check.config.mjs'); return 2; }
   const skip = list(flags.skip) || (Array.isArray(cfg.skip) ? cfg.skip : []);
   const ids = manifest ? manifest.map(b => b.screen) : [];
   const drivers = await sceneDrivers(cfg.scenes ? path.resolve(root, cfg.scenes) : '', ids);
@@ -78,6 +90,7 @@ export async function run(argv, mode = 'check', log = l => console.log(l)) {
   for (const k of skipped) log('SKIP ' + k.replace(':', ' ') + '  left out (--skip)');
   for (const x of v) log((x.verdict + '   ').slice(0, 5) + x.screen + ' ' + x.state + '  ' + x.reason);
   const s = { ...summary(v), skipped: skipped.length };
+  if (!v.length) { log('FAIL nothing checked: every state is skipped or out of scope'); failed++; }
   log('canvas-states: ' + s.boards + ' boards, ' + s.states + ' states, ' + s.pass + ' PASS, ' + s.fail + ' FAIL' + (skipped.length ? ', ' + skipped.length + ' SKIP' : ''));
   if (flags.json && flags.json !== true) fs.writeFileSync(path.resolve(root, flags.json), JSON.stringify({ summary: s, lock, states: v }, null, 1));
   failed += s.fail;

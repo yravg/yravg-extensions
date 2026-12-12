@@ -47,16 +47,29 @@ async function boardShot(page, url, cfg, state) {
   }
   await page.addStyleTag({ content: cfg.boardNotes + '{visibility:hidden !important}.new,.part{outline:none !important}' });
   // the window on whole pixels: a fractional page offset would move every glyph by a sub-pixel
-  await page.evaluate(win => { const w = document.querySelector(win); if (!w) return; const r = w.getBoundingClientRect(); w.style.position = 'relative'; w.style.top = (Math.round(r.y) - r.y) + 'px'; w.style.left = (Math.round(r.x) - r.x) + 'px'; }, cfg.boardWindow);
+  // (its own position kept: a static window moves relatively, a positioned one by its own top / left; no transform,
+  // which would change how text is drawn); a window below the fold is scrolled into view
+  await page.evaluate(win => {
+    const w = document.querySelector(win); if (!w) return;
+    w.scrollIntoView({ block: 'start', inline: 'start' });
+    const r = w.getBoundingClientRect(), x = r.x + scrollX, y = r.y + scrollY, dx = Math.round(x) - x, dy = Math.round(y) - y;
+    if (!dx && !dy) return;
+    const cs = getComputedStyle(w);
+    if (cs.position === 'static') { w.style.position = 'relative'; w.style.left = dx + 'px'; w.style.top = dy + 'px'; return; }
+    const top = parseFloat(cs.top), left = parseFloat(cs.left);
+    if (!Number.isNaN(top)) w.style.top = (top + dy) + 'px';
+    if (!Number.isNaN(left)) w.style.left = (left + dx) + 'px';
+  }, cfg.boardWindow);
   const box = await page.evaluate(([sel, win]) => {
     const w = document.querySelector(win); if (!w) return null;
     const r = w.getBoundingClientRect(), c = w.cloneNode(true); c.querySelectorAll(sel).forEach(n => n.remove());
     document.body.appendChild(c); c.style.position = 'absolute'; c.style.left = '-99999px';
     const text = c.innerText; c.remove();
-    return { x: r.x + 1, y: r.y + 1, w: Math.round(r.width - 2), h: Math.round(r.height - 2), text, later: w.querySelectorAll('[data-later]').length };
+    return { x: r.x + scrollX + 1, y: r.y + scrollY + 1, w: Math.round(r.width - 2), h: Math.round(r.height - 2), text, later: w.querySelectorAll('[data-later]').length };
   }, [cfg.boardNotes, cfg.boardWindow]);
   if (!box) return null;
-  const png = await page.screenshot({ clip: { x: box.x, y: box.y, width: box.w, height: box.h } });
+  // page coordinates with fullPage: a window taller than the board viewport is captured whole
+  const png = await page.screenshot({ fullPage: true, clip: { x: box.x, y: box.y, width: box.w, height: box.h } });
   return { box, png };
 }
 

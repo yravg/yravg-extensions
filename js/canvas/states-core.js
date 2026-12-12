@@ -46,7 +46,14 @@ export function manifestProblems(manifest) {
     else if (seen.has(b.screen)) errs.push(at + ': screen ' + b.screen + ' is on two boards');
     else seen.add(b.screen);
     if (!b || !Array.isArray(b.states) || !b.states.length) errs.push(at + ': no states');
-    else b.states.forEach(s => { if (!s || !s.state) errs.push(at + ': a state without a name'); });
+    else {
+      const names = new Set();
+      b.states.forEach(s => {
+        if (!s || !s.state) errs.push(at + ': a state without a name');
+        else if (names.has(s.state)) errs.push(at + ': state ' + s.state + ' is listed twice');
+        else names.add(s.state);
+      });
+    }
   });
   return errs;
 }

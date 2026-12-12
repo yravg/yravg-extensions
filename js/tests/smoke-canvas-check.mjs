@@ -24,7 +24,7 @@ try {
   assert.equal(v('X02', 'one').verdict, 'FAIL');
   assert.match(v('X02', 'one').reason, /Not built yet/);
   assert.match(v('X02', 'two').reason, /no scene drives/);
-  assert.deepEqual(r.summary, { boards: 2, states: 4, pass: 2, fail: 2 });
+  assert.deepEqual(r.summary, { boards: 2, states: 4, pass: 2, fail: 2, skipped: 0 });
   assert.ok(fs.existsSync(path.join(FX, '.out/board-diff/X01-diff.png')));
   console.log('canvas smoke: all green');
 } finally { await s.close(); }
