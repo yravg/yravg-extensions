@@ -24,6 +24,7 @@ export function verdicts(manifest, hashes, diffResults, drivers, skip = [], prob
       else if (r.textOnly) v.reason = 'no window drawn on the original board: pixel check not possible';
       else if (r.notBuilt) v.reason = 'app shows "Not built yet" (or a [data-todo] stand-in)';
       else if (r.extraLater) v.reason = r.extraLater + ' more data-later controls than the board marks as later';
+      else if (r.pass && !(r.inputs > 0)) v.reason = 'not reached by input (no input count in the results: rerun the board diff)';
       else if (r.pass) { v.verdict = 'PASS'; v.reason = r.pct + '% pixels'; }
       else v.reason = r.why ? r.why + (r.pct != null ? ' (' + r.pct + '% pixels)' : '') : r.pct + '% pixels differ, ' + (r.missing || 0) + ' words missing' + (r.missingRuns && r.missingRuns.length ? ' in ' + r.missingRuns.length + (r.missingRuns.length > 7 ? '+' : '') + ' runs (' + r.missingRuns.slice(0, 3).map(x => x.slice(0, 4).join(' ')).join(' / ') + ')' : r.firstMissing && r.firstMissing.length ? ' (' + r.firstMissing.slice(0, 4).join(', ') + ')' : '') + (r.errors && r.errors.length ? ', ' + r.errors.length + ' page errors' : '');
       out.push(v);

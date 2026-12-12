@@ -35,5 +35,9 @@ try {
   // X01 is a multi-state board (one [data-view] unit per state): state two is taken from the shown unit
   assert.ok(fs.existsSync(path.join(FX, '.out/board-diff/X01--two-board.png')), 'state two measured from its own unit');
   assert.equal(r.states.length, 6);
+  // the app is down: the run itself failed, so exit 2 (never a list of per-state FAILs)
+  const down = [];
+  assert.equal(await run(['http://127.0.0.1:9/', '--root', FX, '--only', 'X01', '--out', '.out/down'], 'check', l => down.push(l)), 2);
+  assert.ok(down.some(l => /^FAIL run: .*X01: .*net::ERR_/.test(l)), down.join('\n'));
   console.log('canvas smoke: all green');
 } finally { await s.close(); }

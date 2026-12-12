@@ -73,8 +73,16 @@ Screen, Screen number, Floating window, Favourite star, Command palette, Navigat
   frozen and the input count is kept outside the scene's reach. A scene file whose code (comments aside) uses `goto(`,
   `evaluate…(`, `$eval(`, `$$eval(`, `addInitScript`, `localStorage`, `sessionStorage`, `_frame`, `prototype`,
   `globalThis`, `.context(`, `.exposeFunction(`, `.route(`, `.setContent(`, `.addScriptTag(` or `.addStyleTag(` is
-  refused before it runs, and every state of its board says why ("scene uses goto: scenes get an input-only page ...
-  (F04.mjs)"); a scene that sends no input fails. The scan reads the scene file only, not what it imports. A library
+  refused before it runs, and so is one that reaches the app from Node instead: `fetch(`, `import(`, `require(`,
+  `eval(`, `Function(`, `WebSocket`, `XMLHttpRequest`, file writes (`writeFile`, `appendFile`, `rm`, `unlink`,
+  `rename`, `mkdir` ...) or an import of `child_process`, `worker_threads`, `http(s)`, `net`, `tls`, `vm` and the like.
+  Reading files (`node:fs` `readFileSync`, `path`, `url`) stays allowed. Every state of a refused board says why
+  ("scene uses goto: scenes get an input-only page ... (F04.mjs)"); words inside plain strings (`getByText('prototype')`)
+  are text, not code. The scan covers the scene file and the helpers it imports from inside the scenes folder
+  (`_lib.mjs`; a problem there says `[in _lib.mjs]`), not modules outside it. A scene that does not load (syntax
+  error, missing import) fails its own board only ("scene does not load: ..."). An input counts once it went through
+  (a click that throws is not counted); `reload` is allowed but is not an input. A scene that sends no input fails, and
+  a result with no input count (an older results file) is never PASS. A library
   that wraps the page again (Milestonium's `defineScene`) works on it; locators passed back to Playwright (`dragTo`,
   `and`, `or`, `filter({ has })`) are handed over as the real ones.
 - **Start URLs** (config `startUrls: true`, off by default): the scene may open one same-origin URL itself, as its first
@@ -162,8 +170,9 @@ runtime from `DC_RUNTIME`, `.checkpoints/dc-runtime.js` or `~/.cache/milestonium
 **Exit codes**: `check.mjs` (the gate) exits **0** when every state passes and the lock check passes, **1** when anything
 fails (a state, the lock check, a bad manifest, or nothing left to check because every state is skipped), **2** when a
 setting is wrong (no URL, manifest or boards folder; a flag with no value; a file not found or not JSON; `--only`
-naming a board that is not in the manifest) and on any crash of the run itself (`FAIL run: ...`, e.g. no Playwright
-browser): a crash is never a verdict.
+naming a board that is not in the manifest) and on any crash of the run itself (`FAIL run: <ID>: ...`, e.g. no
+Playwright browser, the app not answering at the URL, a config selector that does not parse, `frames.of` or `seed`
+throwing, the browser gone): a crash is never a verdict. Only a scene's own error is a per-state FAIL ("scene: ...").
 The Milestonium-compatible single steps `js/canvas/board-diff.mjs` (flags of `tools/board-diff.mjs`) and
 `js/canvas/states-check.mjs` (`--diff`, `--json`) exit 0 after a run, as Milestonium's tools did, and also 1 on a bad
 manifest and 2 on a missing setting.

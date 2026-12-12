@@ -186,7 +186,11 @@ export async function runBoardDiff(o) {
         const pass = !why && d.pct <= o.max && !miss.length && !app.errs.length && !notBuilt && !extraLater && words(ref.box.text).length > 0;
         results.push({ id, pass, pct: +d.pct.toFixed(2), missing: miss.length, firstMissing: miss.slice(0, 12), missingRuns: runs.slice(0, 8).map(r => r.slice(0, 12)), errors: app.errs, notBuilt, extraLater, inputs: app.inputs, ...(app.start ? { start: app.start } : {}), ...(ref.box.frame ? { frame: true } : {}), ...(why ? { why } : {}) });
         log((pass ? 'PASS ' : 'FAIL ') + id + (why ? '  ' + why + ';' : '') + '  pixels ' + d.pct.toFixed(2) + '%  words missing ' + miss.length + (runs.length ? ' in ' + runs.length + ' runs: ' + runText : '') + (app.errs.length ? '  page errors ' + app.errs.length : '') + (notBuilt ? '  "Not built yet"' : '') + (extraLater ? '  ' + extraLater + ' more data-later than the board' : ''));
-      } catch (e) { results.push({ id, pass: false, why: String(e.message || e).split('\n')[0] }); log('FAIL ' + id + '  ' + String(e.message || e).split('\n')[0]); }
+      } catch (e) {
+        // scene errors are caught in appShot and reported per state; anything that gets here is the run itself failing
+        // (app down, a selector in the config that does not parse, frames.of or seed throwing, the browser gone): exit 2
+        throw new Error(id + ': ' + String(e.message || e).split('\n')[0], { cause: e });
+      }
     }
   } finally { await browser.close(); }
   fs.writeFileSync(path.join(o.out, 'results.json'), JSON.stringify(results, null, 1));

@@ -161,7 +161,7 @@ await t('verdicts: state 1 from the diff, later states need a scene, changed or 
     { board: 'F09.html', hash: 'f', screen: 'F09', states: [{ state: 'one' }] },
   ];
   const hashes = { 'F04.html': 'a', 'F05.html': 'b', 'F06.html': 'x', 'F07.html': null, 'F08.html': 'e', 'F09.html': 'f' };
-  const diff = [{ id: 'F04', pass: true, pct: 0.4 }, { id: 'F04:two', pass: true, pct: 0.2 }, { id: 'F05', pass: false, pct: 12.5, missing: 3, firstMissing: ['Lag'], errors: ['boom'] }, { id: 'F08', pass: false, notBuilt: true, pct: 0 }, { id: 'F09', pass: false, extraLater: 2, pct: 0 }];
+  const diff = [{ id: 'F04', pass: true, pct: 0.4, inputs: 2 }, { id: 'F04:two', pass: true, pct: 0.2, inputs: 5 },{ id: 'F05', pass: false, pct: 12.5, missing: 3, firstMissing: ['Lag'], errors: ['boom'] }, { id: 'F08', pass: false, notBuilt: true, pct: 0 }, { id: 'F09', pass: false, extraLater: 2, pct: 0 }];
   const v = V.verdicts(man, hashes, diff, { F04: ['one', 'two'], F05: ['one'], F06: ['one'], F07: ['one'], F08: ['one'], F09: ['one'] }), at = (n, s) => v.find(x => x.screen === n && x.state === s);
   assert.equal(at('F04', 'one').verdict, 'PASS'); assert.equal(at('F04', 'two').verdict, 'PASS');
   assert.match(at('F04', 'three').reason, /no scene drives/);
@@ -170,6 +170,9 @@ await t('verdicts: state 1 from the diff, later states need a scene, changed or 
   assert.match(at('F08', 'one').reason, /Not built yet/);
   assert.match(at('F09', 'one').reason, /2 more data-later controls/);
   assert.deepEqual(V.summary(v), { boards: 6, states: 8, pass: 2, fail: 6 });
+  // a result with no input count (an older run, or a scene that sent none) is never PASS
+  const old = V.verdicts(man.slice(0, 1), hashes, [{ id: 'F04', pass: true, pct: 0.4 }], { F04: ['one'] });
+  assert.equal(old[0].verdict, 'FAIL'); assert.match(old[0].reason, /not reached by input/);
 });
 await t('manifest problems: shape of lint_boards.mjs --manifest output', () => {
   assert.deepEqual(V.manifestProblems([{ board: 'a', hash: 'h', screen: 'F01', states: [{ state: 's' }] }]), []);
@@ -183,6 +186,24 @@ await t('scenes: a source that reaches past the input-only page is refused (comm
   for (const bad of ["await page.goto('/x')", 'await page.evaluate(() => 1)', "page.$eval('b', b => b.click())", "ctx.addInitScript(f)", "localStorage.setItem('a', 1)", 'sessionStorage.clear()', 'loc._frame', 'Object.prototype.x', 'globalThis.fetch']) assert.ok(sceneProblem(bad), bad);
   assert.match(sceneProblem("await page.goto('/x')"), /scene uses goto: scenes get an input-only page/);
   assert.equal(sceneProblem("// no page.goto( here\n/* nor page.evaluate( */\nawait page.keyboard.press('Enter');"), '');
+  // reaching the app from Node instead: network, processes, dynamic code, file writes
+  for (const bad of ["await fetch(h.base + 'api', { method: 'PUT' })", "await import('node:fs')", "require('fs')", "import { exec } from 'node:child_process'",
+    "import http from 'node:http'", 'new WebSocket(u)', "fs.writeFileSync('data.json', s)", "await fs.promises.writeFile('x', s)", "fs.rmSync('x')", "eval('1')", "new Function('return 1')"]) assert.ok(sceneProblem(bad), bad);
+  // words inside plain strings are text, not code; reading files and a URL in a string are fine
+  assert.equal(sceneProblem("await p.getByText('prototype').click(); await p.getByRole('button', { name: \"Clear localStorage\" }).click();"), '');
+  assert.equal(sceneProblem("const u = 'https://x/'; const j = JSON.parse(fs.readFileSync(path.join(ROOT, 'a.json'), 'utf8'));"), '');
+  assert.ok(sceneProblem("const u = 'https://x/'; await page.goto(u)"), 'a // inside a string does not hide the rest of the line');
+});
+await t('scenes: helpers imported from the scenes folder are scanned too; a scene that does not load fails its board only', async () => {
+  const d = path.join(FX, '.out', 'libscenes');
+  fs.rmSync(d, { recursive: true, force: true }); fs.mkdirSync(d, { recursive: true });
+  fs.writeFileSync(path.join(d, '_lib.mjs'), "export const put = (b) => fetch(b + 'api/state', { method: 'PUT' });\n");
+  fs.writeFileSync(path.join(d, 'X01.mjs'), "import { put } from './_lib.mjs';\nexport default async (p, h) => { await put(h.base); await p.reload(); };\n");
+  fs.writeFileSync(path.join(d, 'X02.mjs'), "import { nope } from './missing.mjs';\nexport default async p => nope(p);\n");
+  const a = await loadScene(d, 'X01', 'one'), b = await loadScene(d, 'X02', 'one');
+  assert.match(a.problem, /scene uses fetch.*\[in _lib\.mjs\]/);
+  assert.match(b.problem, /^scene does not load: /);
+  assert.deepEqual([a.driven, b.driven], [[], []]);
 });
 await t('input-only page: input counted, waits and locators work, no goto / evaluate / storage; wraps again (Milestonium defineScene)', async () => {
   const calls = [], rec = k => async (...x) => { calls.push(k); return x; };
@@ -208,7 +229,11 @@ await t('input-only page: input counted, waits and locators work, no goto / eval
   assert.equal(await t2.locator('b').click(), undefined);
   assert.throws(() => { 'use strict'; t2.inputs = () => 99; }, TypeError);
   assert.throws(() => { 'use strict'; t2.keyboard.press = () => 0; }, TypeError);
-  assert.deepEqual(inputsOf(t2), { inputs: 2, start: '' });
+  assert.deepEqual(inputsOf(t2), { inputs: 1, start: '' }, 'a reload is not an input (it proves no click path)');
+  // an input that throws is not counted
+  const tThrow = inputOnly({ ...fake, locator: () => ({ click: async () => { throw new Error('Timeout'); } }) }, { id: 'X01' });
+  await assert.rejects(() => tThrow.locator('#nope').click({ timeout: 1 }), /Timeout/);
+  assert.deepEqual(inputsOf(tThrow), { inputs: 0, start: '' });
   assert.equal(t2.goto, undefined, 'no goto without startUrls');
   // locators passed to Playwright are the real ones (dragTo, and, or, filter({ has }))
   const got = [], realLoc = { dragTo: async x => { got.push(x); }, and: x => { got.push(x); return realLoc; }, filter: o => { got.push(o.has); return realLoc; }, first() { return realLoc; } };

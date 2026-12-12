@@ -7,16 +7,37 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { sceneProblem } from './input-only.js';
+import { sceneProblem, localImports } from './input-only.js';
+
+// the scene file and the helper modules it imports from inside the scenes folder (e.g. _lib.mjs) are scanned;
+// modules outside that folder (the app's or this package's) are not
+function problemOf(dir, file, startUrls, seen = new Set()) {
+  if (seen.has(file)) return '';
+  seen.add(file);
+  let src;
+  try { src = fs.readFileSync(file, 'utf8'); } catch { return ''; } // a missing import fails at load, reported there
+  const p = sceneProblem(src, { startUrls });
+  if (p) return seen.size > 1 ? p + ' [in ' + path.relative(dir, file) + ']' : p;
+  for (const rel of localImports(src)) {
+    const f = path.resolve(path.dirname(file), rel);
+    if (path.relative(dir, f).startsWith('..')) continue;
+    const q = problemOf(dir, f, startUrls, seen);
+    if (q) return q;
+  }
+  return '';
+}
 
 // { file, run, driven: [states], problem } or null when the board has no scene file
 export async function loadScene(dir, id, firstState, { startUrls = false } = {}) {
   if (!dir) return null;
   const file = path.join(dir, id + '.mjs');
   if (!fs.existsSync(file)) return null;
-  const problem = sceneProblem(fs.readFileSync(file, 'utf8'), { startUrls });
+  const problem = problemOf(path.resolve(dir), path.resolve(file), startUrls);
   if (problem) return { file, run: null, driven: [], problem };
-  const m = await import(pathToFileURL(file).href);
+  let m;
+  try { m = await import(pathToFileURL(file).href); } catch (e) {
+    return { file, run: null, driven: [], problem: 'scene does not load: ' + String((e && e.message) || e).split('\n')[0] };
+  }
   const run = typeof m.default === 'function' ? m.default : null;
   if (!run) return { file, run: null, driven: [], problem: 'scene has no default export function (page, h)' };
   const driven = run.states && typeof run.states === 'object' && !Array.isArray(run.states)
