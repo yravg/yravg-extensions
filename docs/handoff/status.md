@@ -27,7 +27,7 @@ PLAYWRIGHT_MODULE=<path to playwright/index.mjs> npm run test:canvas-smoke. Upda
 | EXT-008 Feedback inbox shared (`yravg-feedback-core`, `js/feedback`, `js/ui/feedback-inbox.js`) | done 09-Dec-2026 | cargo test: inbox 3 + parity 1 (34 cases); cases file current (99 cases total) |
 | EXT-009 Solvarium adopts EXT-007/008 | next (another agent) | steps 1-10 in docs/adopt-access-and-feedback.md |
 | EXT-010 Clausarium adopts EXT-007/008 | open | Clausarium unchanged in this work (docs only) |
-| EXT-011 Canvas board standard (`docs/standards/canvas-boards.md`, `js/canvas/`, `crates/yravg-screens-core`, adopters list) | done 12-Dec-2026 | PR link and merge SHA in the Notes below; npm test: canvas 25 pass; cargo: screens parity 33 cases; smoke in Chromium: X01 2 states PASS at 0.00 % pixels, X02 FAIL "Not built yet" as meant; shared lock check on Milestonium's own registry + v2 manifest: `lock: 75 screens, PASS` |
+| EXT-011 Canvas board standard (`docs/standards/canvas-boards.md`, `js/canvas/`, `crates/yravg-screens-core`, adopters list) | done 12-Dec-2026 | PR https://github.com/yravg/yravg-extensions/pull/2; two independent reviews (7 + 6 findings, all fixed); npm test: canvas 30 pass; cargo: screens parity 43 cases (22 tests, 0 fail); smoke in Chromium: X01 2 states PASS at 0.00 % pixels, X02 FAIL "Not built yet" as meant; shared lock check on Milestonium's own registry + v2 manifest: `lock: 75 screens, PASS` |
 | EXT-012 Milestonium switches to the shared canvas tools | next (Milestonium worker) | config and notes in `docs/standards/adopters.md` §1 |
 | EXT-013 Spekin adopts the canvas board standard | open | steps 1-7 in `docs/standards/adopters.md` §2 |
 

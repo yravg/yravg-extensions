@@ -94,7 +94,7 @@ Flags (`--k v` or `--k=v`; `--help` and `--board-only` take no value):
 | Flag | What |
 |---|---|
 | `--manifest`, `--boards`, `--registry`, `--lock`, `--config` | the files (or the same keys in the config) |
-| `--only F04,F19` | whole boards to check |
+| `--only F04,F19` | whole boards to check (any spelling: `f4` is F04) |
 | `--skip S49:live,S50:offline` | single states left out, printed as `SKIP` and never counted as PASS (e.g. live-only states in a sample-mode run; config key `skip`) |
 | `--tol 24`, `--max 1` | pixel tolerance per channel, % of pixels allowed to differ |
 | `--out .checkpoints/board-diff` | board, app and diff PNGs per state plus `results.json` |
@@ -107,7 +107,9 @@ Flags (`--k v` or `--k=v`; `--help` and `--board-only` take no value):
 config `boardsUrl`) when a board needs a server (it fetches root-relative `/assets`).
 
 **Exit codes**: `check.mjs` (the gate) exits **0** when every state passes and the lock check passes, **1** when anything
-fails (a state, the lock check, or a bad manifest), **2** when a setting is missing (no URL, manifest or boards folder).
+fails (a state, the lock check, a bad manifest, or nothing left to check because every state is skipped), **2** when a
+setting is wrong (no URL, manifest or boards folder; a flag with no value; a file not found or not JSON; `--only`
+naming a board that is not in the manifest).
 The Milestonium-compatible single steps `js/canvas/board-diff.mjs` (flags of `tools/board-diff.mjs`) and
 `js/canvas/states-check.mjs` (`--diff`, `--json`) exit 0 after a run, as Milestonium's tools did, and also 1 on a bad
 manifest and 2 on a missing setting.
