@@ -10,10 +10,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { words, missingInOrder, applyVariant } from './board-diff-core.js';
+import { words, missingRuns, applyVariant } from './board-diff-core.js';
 import { NOT_BUILT } from './states-core.js';
 import { loadPlaywright, readJson } from './cli.js';
-import { inputOnly } from './input-only.js';
+import { inputOnly, inputsOf } from './input-only.js';
 import { loadScene } from './scenes.js';
 
 const BOARD_FILE = /^[A-Z]\d+-.*\.dc\.html$/;
@@ -39,7 +39,8 @@ async function palette(page, cfg, n) {
 }
 
 // state: the state to show (its switch is clicked when the board has one; the first state may have none)
-export async function boardShot(page, url, cfg, state, first) {
+// frame: for a device-frame board, which frame of cfg.frames to measure (its index among the shown frames), else null
+export async function boardShot(page, url, cfg, state, first, frame = null) {
   await page.goto(url, { waitUntil: 'load' });
   await page.waitForSelector(cfg.boardWindow, { state: 'attached', timeout: 15000 }).catch(() => {});
   await page.evaluate(() => document.fonts.ready);
@@ -49,19 +50,35 @@ export async function boardShot(page, url, cfg, state, first) {
     if (!sw && !first) throw new Error('board has no switch button for state ' + state);
     if (sw) { await sw.click(); await page.waitForTimeout(300); }
   }
-  await page.addStyleTag({ content: cfg.boardNotes + '{visibility:hidden !important}.new,.part{outline:none !important}' });
-  const box = await page.evaluate(([state, win, notes]) => {
+  await page.addStyleTag({ content: cfg.boardNotes + '{visibility:hidden !important}' + (cfg.boardMarks ? cfg.boardMarks + '{outline:none !important}' : '') });
+  const fr = frame == null || !cfg.frames ? null : { index: frame, selector: cfg.frames.selector, hide: cfg.frames.hide || '', others: cfg.frames.others || '', window: cfg.frames.window || '' };
+  const box = await page.evaluate(([state, win, notes, inset, fr]) => {
+    const shown = e => e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden';
     // one [data-view] unit per state: show the state's, hide the others, take the window inside it
     const units = [...document.querySelectorAll('[data-view]')];
     const unit = state ? units.find(u => u.dataset.view === state) : null;
     if (units.length && state && !unit) return { missing: 'no [data-view="' + state + '"] on the board' };
     if (unit) units.forEach(u => { if (u !== unit) u.style.display = 'none'; else if (getComputedStyle(u).display === 'none') u.style.display = ''; });
-    const w = unit ? (unit.matches(win) ? unit : unit.querySelector(win)) : document.querySelector(win);
+    const scope = unit || document;
+    let w = unit && unit.matches(win) ? unit : [...scope.querySelectorAll(win)].find(shown) || scope.querySelector(win);
+    if (fr) {
+      // a device frame (a screen drawn at its design size, scaled down on the board): measured at its native size
+      const el = [...scope.querySelectorAll(fr.selector)].filter(shown)[fr.index];
+      if (!el) return { missing: 'no device frame ' + fr.index + ' (' + fr.selector + ') shown on the board' };
+      const host = (fr.window && el.closest(fr.window)) || w || el.parentElement;
+      // the other frames (and whatever else the config names: device labels, specs) are hidden, so none overlaps this one
+      for (const d of host.querySelectorAll(fr.others ? fr.selector + ', ' + fr.others : fr.selector)) if (!d.contains(el) && !el.contains(d)) d.style.visibility = 'hidden';
+      if (fr.hide) for (const x of el.querySelectorAll(fr.hide)) x.style.display = 'none';
+      el.style.transform = 'none';
+      for (let a = el.parentElement; a && a !== host && a !== document.body; a = a.parentElement) { a.style.overflow = 'visible'; a.style.width = 'auto'; a.style.height = 'auto'; a.style.transform = 'none'; }
+      if (host.contains(el) && host !== el) { host.style.overflow = 'visible'; host.style.boxShadow = 'none'; host.style.height = Math.ceil(el.getBoundingClientRect().bottom - host.getBoundingClientRect().top + 8) + 'px'; }
+      w = el; inset = 0;
+    }
     if (!w) return null;
     // the window on whole pixels: a fractional page offset would move every glyph by a sub-pixel (its own position
     // kept: a static window moves relatively, a positioned one by its own top / left; no transform, which changes how
-    // text is drawn); a window below the fold is scrolled into view
-    w.scrollIntoView({ block: 'start', inline: 'start' });
+    // text is drawn). No scrolling: the capture is a full-page clip, and scrolling would also move scroll boxes inside
+    // the board (a board that draws its window in a short strip).
     let r = w.getBoundingClientRect();
     const dx = Math.round(r.x + scrollX) - (r.x + scrollX), dy = Math.round(r.y + scrollY) - (r.y + scrollY);
     if (dx || dy) {
@@ -72,10 +89,10 @@ export async function boardShot(page, url, cfg, state, first) {
     }
     if (r.width < 3 || r.height < 3) return { missing: 'the window of this state is not shown on the board (' + Math.round(r.width) + 'x' + Math.round(r.height) + ')' };
     const c = w.cloneNode(true); c.querySelectorAll(notes).forEach(n => n.remove());
-    document.body.appendChild(c); c.style.position = 'absolute'; c.style.left = '-99999px'; c.style.display = 'block';
+    document.body.appendChild(c); c.style.position = 'absolute'; c.style.left = '-99999px'; c.style.display = 'block'; c.style.transform = 'none';
     const text = c.innerText; c.remove();
-    return { x: Math.round(r.x + scrollX) + 1, y: Math.round(r.y + scrollY) + 1, w: Math.round(r.width - 2), h: Math.round(r.height - 2), text, later: w.querySelectorAll('[data-later]').length };
-  }, [state || null, cfg.boardWindow, cfg.boardNotes]);
+    return { x: Math.round(r.x + scrollX) + inset, y: Math.round(r.y + scrollY) + inset, w: Math.round(r.width - 2 * inset), h: Math.round(r.height - 2 * inset), text, later: w.querySelectorAll('[data-later]').length, frame: !!fr };
+  }, [state || null, cfg.boardWindow, cfg.boardNotes, Number(cfg.boardInset ?? 1), fr]);
   if (!box || box.missing) return box;
   // page coordinates with fullPage: a window taller than the board viewport is captured whole
   const png = await page.screenshot({ fullPage: true, clip: { x: box.x, y: box.y, width: box.w, height: box.h } });
@@ -88,24 +105,24 @@ async function appShot(browser, o, b, state, size, scene) {
   const demo = cfg.demo ? path.resolve(root, cfg.demo) : '', variant = cfg.variants ? path.resolve(root, cfg.variants, b.id + '.json') : '';
   const P = demo && fs.existsSync(demo) ? readJson(demo) : null;
   const show = P && variant && fs.existsSync(variant) ? applyVariant(P, readJson(variant)) : {};
-  if (typeof cfg.seed === 'function') await ctx.addInitScript(cfg.seed, { project: P, id: b.id, state: state || null });
+  if (typeof cfg.seed === 'function') await ctx.addInitScript(cfg.seed, { project: P, id: b.id }); // the demo data only: never per state (a state is reached by input)
   const page = await ctx.newPage(), errs = [];
   page.on('pageerror', e => errs.push(e.message));
-  let why = null, inputs = 0;
+  let why = null, inputs = 0, start = '';
   try {
     await page.goto(base + (cfg.start || ''), { waitUntil: 'domcontentloaded' });
     await page.waitForSelector(cfg.ready, { timeout: 10000 }).catch(() => {});
     if (cfg.overlay) for (let i = 0; i < 2 && await page.$(cfg.overlay); i++) { await page.keyboard.press('Escape'); await page.waitForTimeout(150); }
     const pal = n => palette(page, cfg, n);
-    const p = inputOnly(page, { id: b.id, palette: pal });
-    const h = { base, id: b.id, state, project: P, show, palette: p.palette };
+    const p = inputOnly(page, { id: b.id, palette: pal, startUrls: !!cfg.startUrls, base });
+    const h = Object.freeze({ base, id: b.id, state, project: P, show, palette: p.palette });
     try { await scene.run(p, h); } catch (e) { why = 'scene: ' + String(e.message || e).split('\n')[0]; }
-    inputs = p.inputs();
+    ({ inputs, start } = inputsOf(p));
     await page.evaluate(() => document.fonts.ready); await page.waitForTimeout(400);
     const text = await page.evaluate(sel => { const c = document.body.cloneNode(true); c.querySelectorAll(sel + ',script,style').forEach(n => n.remove()); document.documentElement.appendChild(c); c.style.position = 'absolute'; c.style.left = '-99999px'; const t = c.innerText; c.remove(); return t; }, cfg.appHidden);
     const marks = await page.evaluate(() => ({ todo: document.querySelectorAll('[data-todo]').length, later: document.querySelectorAll('[data-later]').length }));
     const png = await page.screenshot({ clip: { x: 0, y: 0, width: size.w, height: size.h } });
-    return { png, text, errs, why, inputs, ...marks };
+    return { png, text, errs, why, inputs, start, ...marks };
   } finally { await ctx.close(); }
 }
 
@@ -135,7 +152,7 @@ export async function runBoardDiff(o) {
   fs.mkdirSync(o.out, { recursive: true });
   const jobs = [], skip = new Set(o.skip || []);
   for (const b of boardList(o.boardsDir, o.manifest, o.only)) {
-    const scene = o.boardOnly ? null : await loadScene(o.cfg.scenes ? path.resolve(o.root, o.cfg.scenes) : '', b.id, b.states[0]);
+    const scene = o.boardOnly ? null : await loadScene(o.cfg.scenes ? path.resolve(o.root, o.cfg.scenes) : '', b.id, b.states[0], { startUrls: !!o.cfg.startUrls });
     if (!b.states.length) { jobs.push([b, null, 0, scene]); continue; }
     b.states.forEach((st, k) => { if (!skip.has(b.id + ':' + st)) jobs.push([b, st, k, scene]); });
   }
@@ -148,9 +165,11 @@ export async function runBoardDiff(o) {
       try {
         if (!o.boardOnly) {
           if (scene && scene.problem) { no(scene.problem + ' (' + path.basename(scene.file) + ')'); continue; }
-          if (!scene || !scene.driven.includes(state)) { no('no scene drives this state'); continue; }
+          // no manifest (states unknown): a board's scene drives its one state
+          if (!scene || !(state == null ? !!scene.run : scene.driven.includes(state))) { no('no scene drives this state'); continue; }
         }
-        const ref = await boardShot(bp, boardUrl(o.boardsDir, b.file, o.boardsUrl), o.cfg, state, !k);
+        const frame = o.cfg.frames && typeof o.cfg.frames.of === 'function' ? o.cfg.frames.of(b.id, state) : null;
+        const ref = await boardShot(bp, boardUrl(o.boardsDir, b.file, o.boardsUrl), o.cfg, state, !k, frame == null ? null : frame);
         if (ref && ref.missing) { no(ref.missing); continue; }
         if (!ref) { results.push({ id, textOnly: true, why: 'no window drawn on the board: text only' }); log('TEXT ' + id + '  no window drawn on the board: text only'); continue; }
         fs.writeFileSync(path.join(o.out, tag + '-board.png'), ref.png);
@@ -159,13 +178,14 @@ export async function runBoardDiff(o) {
         fs.writeFileSync(path.join(o.out, tag + '-app.png'), app.png);
         const d = await diff(bp, ref.png, app.png, o.tol);
         fs.writeFileSync(path.join(o.out, tag + '-diff.png'), Buffer.from(d.png, 'base64'));
-        const miss = missingInOrder(words(ref.box.text), words(app.text));
+        const runs = missingRuns(words(ref.box.text), words(app.text)), miss = runs.flat();
+        const runText = runs.slice(0, 4).map(r => '"' + r.slice(0, 6).join(' ') + (r.length > 6 ? ' …' : '') + '"').join(', ') + (runs.length > 4 ? ' …' : '');
         const notBuilt = NOT_BUILT.test(app.text) || app.todo > 0; // a "Not built yet" text or a [data-todo] stand-in
         const extraLater = Math.max(0, app.later - ref.box.later); // data-later controls the board does not mark as later
         const why = app.why || (!app.inputs ? 'the scene used no input' : '');
         const pass = !why && d.pct <= o.max && !miss.length && !app.errs.length && !notBuilt && !extraLater && words(ref.box.text).length > 0;
-        results.push({ id, pass, pct: +d.pct.toFixed(2), missing: miss.length, firstMissing: miss.slice(0, 12), errors: app.errs, notBuilt, extraLater, inputs: app.inputs, ...(why ? { why } : {}) });
-        log((pass ? 'PASS ' : 'FAIL ') + id + (why ? '  ' + why + ';' : '') + '  pixels ' + d.pct.toFixed(2) + '%  words missing ' + miss.length + (miss.length ? ' (' + miss.slice(0, 6).join(' ') + ' …)' : '') + (app.errs.length ? '  page errors ' + app.errs.length : '') + (notBuilt ? '  "Not built yet"' : '') + (extraLater ? '  ' + extraLater + ' more data-later than the board' : ''));
+        results.push({ id, pass, pct: +d.pct.toFixed(2), missing: miss.length, firstMissing: miss.slice(0, 12), missingRuns: runs.slice(0, 8).map(r => r.slice(0, 12)), errors: app.errs, notBuilt, extraLater, inputs: app.inputs, ...(app.start ? { start: app.start } : {}), ...(ref.box.frame ? { frame: true } : {}), ...(why ? { why } : {}) });
+        log((pass ? 'PASS ' : 'FAIL ') + id + (why ? '  ' + why + ';' : '') + '  pixels ' + d.pct.toFixed(2) + '%  words missing ' + miss.length + (runs.length ? ' in ' + runs.length + ' runs: ' + runText : '') + (app.errs.length ? '  page errors ' + app.errs.length : '') + (notBuilt ? '  "Not built yet"' : '') + (extraLater ? '  ' + extraLater + ' more data-later than the board' : ''));
       } catch (e) { results.push({ id, pass: false, why: String(e.message || e).split('\n')[0] }); log('FAIL ' + id + '  ' + String(e.message || e).split('\n')[0]); }
     }
   } finally { await browser.close(); }

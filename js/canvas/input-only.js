@@ -1,53 +1,83 @@
 // The page a scene gets: input and reading only (mouse, keyboard, locators, waits, file picks), so a PASS proves the
-// click path. No URL loads, no scripts, no storage, no init scripts. From Milestonium tools/board-states-core.mjs
-// (FW.18), kept call-compatible with it: a scene library that wraps the page again (Milestonium scenes/_lib.mjs
-// defineScene calls its own inputOnly on what it gets) works on this one too. Counts input events.
+// click path. No URL loads (but see startUrls), no scripts, no storage, no init scripts. From Milestonium
+// tools/board-states-core.mjs (FW.18), kept call-compatible with it: a scene library that wraps the page again
+// (Milestonium scenes/_lib.mjs defineScene calls its own inputOnly on what it gets) works on this one too.
+// Nothing a scene can reach returns a Playwright object (no Response, no Page, no Frame), the page and its parts are
+// frozen, and the input count lives outside the scene's reach (inputsOf).
 
-// a scene source that reaches past the input-only page is refused before it runs
-export const FORBIDDEN = /\b_frame\b|prototype|globalThis|\.evaluate\w*\(|\.\$eval\(|\.\$\$eval\(|\.goto\(|localStorage|sessionStorage|addInitScript|\.context\(|\.exposeFunction\(|\.route\(/;
-export function sceneProblem(src) {
-  const m = String(src).replace(/\/\/[^\n]*|\/\*[\s\S]*?\*\//g, '').match(FORBIDDEN); // comments may name them
+// a scene source that reaches past the input-only page is refused before it runs (comments may name the calls).
+// With startUrls on, the scene may open its start URL itself (goto once, before any input), so goto( is allowed then.
+export const FORBIDDEN = /\b_frame\b|prototype|globalThis|\.evaluate\w*\(|\.\$\$?eval\(|\.goto\(|localStorage|sessionStorage|addInitScript|\.context\(|\.exposeFunction\(|\.route\(|\.setContent\(|\.addScriptTag\(|\.addStyleTag\(/;
+export function sceneProblem(src, { startUrls = false } = {}) {
+  let code = String(src).replace(/\/\/[^\n]*|\/\*[\s\S]*?\*\//g, '');
+  if (startUrls) code = code.replace(/\.goto\(/g, '');
+  const m = code.match(FORBIDDEN);
   return m ? 'scene uses ' + m[0].replace(/[.(]/g, '') + ': scenes get an input-only page (mouse, keyboard, locators, waits), no ' +
     'URL loads, scripts or storage' : '';
 }
 
 const INPUT = ['click', 'dblclick', 'hover', 'fill', 'type', 'press', 'pressSequentially', 'check', 'uncheck', 'selectOption', 'dragTo', 'setInputFiles', 'focus', 'tap', 'clear', 'blur'];
-const READ = ['waitFor', 'count', 'isVisible', 'isHidden', 'isEnabled', 'isDisabled', 'isChecked', 'textContent', 'innerText', 'getAttribute', 'inputValue', 'boundingBox', 'scrollIntoViewIfNeeded'];
+const READ = ['waitFor', 'count', 'isVisible', 'isHidden', 'isEnabled', 'isDisabled', 'isChecked', 'textContent', 'innerText', 'getAttribute', 'inputValue', 'boundingBox', 'scrollIntoViewIfNeeded', 'allTextContents', 'allInnerTexts'];
 const CHAIN = ['locator', 'getByRole', 'getByText', 'getByLabel', 'getByTitle', 'getByPlaceholder', 'getByTestId', 'getByAltText', 'first', 'last', 'nth', 'filter', 'and', 'or'];
 
-// page: a Playwright page (or another input-only page); extra: { id, palette(n) }
+const real = new WeakMap(); // wrapped locator -> the Playwright locator (so dragTo, and, or, filter({ has }) get real ones)
+const unwrap = x => (x && typeof x === 'object' && real.has(x) ? real.get(x)
+  : x && typeof x === 'object' && !Array.isArray(x) && (x.has || x.hasNot) ? { ...x, ...(x.has ? { has: unwrap(x.has) } : {}), ...(x.hasNot ? { hasNot: unwrap(x.hasNot) } : {}) } : x);
+const counters = new WeakMap(); // input-only page -> its input counter (read by the checker, not by the scene)
+const plain = async p => { await p; }; // an action resolves to nothing: never a Playwright object
+
+// page: a Playwright page (or another input-only page); extra: { id, palette(n), startUrls, base }
 export function inputOnly(page, extra = {}) {
-  let n = 0;
-  const wrapLoc = loc => new Proxy(loc, { get(t, k) {
-    const v = t[k];
-    if (k === 'then' || typeof k === 'symbol') return typeof v === 'function' ? v.bind(t) : undefined;
-    if (typeof v !== 'function') throw new Error('scenes may not read locator.' + String(k));
-    if (INPUT.includes(k)) return (...x) => { n++; return v.apply(t, x); };
-    if (CHAIN.includes(k)) return (...x) => wrapLoc(v.apply(t, x));
-    if (k === 'all') return async () => (await v.apply(t)).map(wrapLoc);
-    if (READ.includes(k)) return v.bind(t);
-    throw new Error('scenes may not call locator.' + String(k) + ' (input and reading only)');
-  } });
-  const count = f => (...x) => { n++; return f(...x); };
+  const c = { n: 0, started: '' };
+  const wrapLoc = loc => {
+    const p = new Proxy(loc, { get(t, k) {
+      const v = t[k];
+      if (k === 'then' || typeof k === 'symbol') return typeof v === 'function' ? v.bind(t) : undefined;
+      if (typeof v !== 'function') throw new Error('scenes may not read locator.' + String(k));
+      if (INPUT.includes(k)) return (...x) => { c.n++; return plain(v.apply(t, x.map(unwrap))); };
+      if (CHAIN.includes(k)) return (...x) => wrapLoc(v.apply(t, x.map(unwrap)));
+      if (k === 'all') return async () => (await v.apply(t)).map(wrapLoc);
+      if (READ.includes(k)) return k === 'waitFor' || k === 'scrollIntoViewIfNeeded' ? (...x) => plain(v.apply(t, x)) : v.bind(t);
+      throw new Error('scenes may not call locator.' + String(k) + ' (input and reading only)');
+    } });
+    real.set(p, real.get(loc) || loc);
+    return p;
+  };
+  const count = f => (...x) => { c.n++; return plain(f(...x)); };
   const kb = page.keyboard, ms = page.mouse;
   const s = {
-    keyboard: { press: count((...x) => kb.press(...x)), type: count((...x) => kb.type(...x)), insertText: count((...x) => kb.insertText(...x)), down: count((...x) => kb.down(...x)), up: (...x) => kb.up(...x) },
-    mouse: { click: count((...x) => ms.click(...x)), dblclick: count((...x) => ms.dblclick(...x)), down: count((...x) => ms.down(...x)), up: (...x) => ms.up(...x), move: (...x) => ms.move(...x), wheel: count((...x) => ms.wheel(...x)) },
-    locator: (...x) => wrapLoc(page.locator(...x)),
+    keyboard: Object.freeze({ press: count((...x) => kb.press(...x)), type: count((...x) => kb.type(...x)), insertText: count((...x) => kb.insertText(...x)), down: count((...x) => kb.down(...x)), up: (...x) => plain(kb.up(...x)) }),
+    mouse: Object.freeze({ click: count((...x) => ms.click(...x)), dblclick: count((...x) => ms.dblclick(...x)), down: count((...x) => ms.down(...x)), up: (...x) => plain(ms.up(...x)), move: (...x) => plain(ms.move(...x)), wheel: count((...x) => ms.wheel(...x)) }),
+    locator: (...x) => wrapLoc(page.locator(...x.map(unwrap))),
     getByRole: (...x) => wrapLoc(page.getByRole(...x)), getByText: (...x) => wrapLoc(page.getByText(...x)),
     getByLabel: (...x) => wrapLoc(page.getByLabel(...x)), getByTitle: (...x) => wrapLoc(page.getByTitle(...x)),
     getByPlaceholder: (...x) => wrapLoc(page.getByPlaceholder(...x)), getByTestId: (...x) => wrapLoc(page.getByTestId(...x)),
     getByAltText: (...x) => wrapLoc(page.getByAltText(...x)),
-    wait: ms2 => page.waitForTimeout(ms2),
-    waitFor: (sel, o) => page.waitForSelector(sel, o).then(() => undefined),
+    wait: t => plain(page.waitForTimeout(t)),
+    waitFor: (sel, o) => plain(page.waitForSelector(sel, o)),
     // the Playwright names, so a library that wraps this page again finds them
-    waitForTimeout: ms2 => page.waitForTimeout(ms2),
-    waitForSelector: (sel, o) => page.waitForSelector(sel, o).then(() => undefined),
+    waitForTimeout: t => plain(page.waitForTimeout(t)),
+    waitForSelector: (sel, o) => plain(page.waitForSelector(sel, o)),
     url: () => page.url(),
     reload: count(() => page.reload({ waitUntil: 'domcontentloaded' })), // the reader's F5
-    palette: async id => { n += 3; await (extra.palette || page.palette)(id); },
+    palette: async id => { c.n += 3; await (extra.palette || page.palette)(id); },
     id: extra.id,
-    inputs: () => n,
+    inputs: () => c.n,
   };
+  // startUrls: the scene opens its own start URL (a deep link into the app), once, before any input, same origin
+  if (extra.startUrls) {
+    s.goto = async url => {
+      if (c.n || c.started) throw new Error('goto after the scene has started is a URL shortcut: only the first step may open a start URL');
+      const u = new URL(url, extra.base || page.url()), b = new URL(extra.base || page.url());
+      if (u.origin !== b.origin) throw new Error('start URL ' + u.href + ' is not on the app (' + b.origin + ')');
+      c.started = u.pathname + u.search + u.hash;
+      await plain(page.goto(u.href, { waitUntil: 'domcontentloaded' }));
+    };
+  }
+  Object.freeze(s);
+  counters.set(s, c);
   return s;
 }
+
+// the checker's view of a page it handed out: { inputs, start } (the scene cannot change these)
+export const inputsOf = s => { const c = counters.get(s); return c ? { inputs: c.n, start: c.started } : { inputs: 0, start: '' }; };

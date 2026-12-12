@@ -10,11 +10,11 @@ import { pathToFileURL } from 'node:url';
 import { sceneProblem } from './input-only.js';
 
 // { file, run, driven: [states], problem } or null when the board has no scene file
-export async function loadScene(dir, id, firstState) {
+export async function loadScene(dir, id, firstState, { startUrls = false } = {}) {
   if (!dir) return null;
   const file = path.join(dir, id + '.mjs');
   if (!fs.existsSync(file)) return null;
-  const problem = sceneProblem(fs.readFileSync(file, 'utf8'));
+  const problem = sceneProblem(fs.readFileSync(file, 'utf8'), { startUrls });
   if (problem) return { file, run: null, driven: [], problem };
   const m = await import(pathToFileURL(file).href);
   const run = typeof m.default === 'function' ? m.default : null;
@@ -25,12 +25,14 @@ export async function loadScene(dir, id, firstState) {
   return { file, run, driven: [...new Set(driven)], problem: '' };
 }
 
-// { <ID>: [driven states] } for the manifest's boards (a refused scene drives none)
-export async function sceneDrivers(dir, manifest) {
-  const out = {};
+// { drivers: { <ID>: [driven states] }, problems: { <ID>: why its scene is refused } } for the manifest's boards
+export async function sceneDrivers(dir, manifest, opts = {}) {
+  const drivers = {}, problems = {};
   for (const b of manifest || []) {
-    const s = await loadScene(dir, b.screen, b.states && b.states[0] && b.states[0].state);
-    if (s) out[b.screen] = s.driven;
+    const s = await loadScene(dir, b.screen, b.states && b.states[0] && b.states[0].state, opts);
+    if (!s) continue;
+    drivers[b.screen] = s.driven;
+    if (s.problem) problems[b.screen] = s.problem + ' (' + path.basename(s.file) + ')';
   }
-  return out;
+  return { drivers, problems };
 }

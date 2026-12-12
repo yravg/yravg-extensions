@@ -10,5 +10,7 @@ export default {
   variants: 'variants',
   scenes: 'scenes',
   out: '.out/board-diff',
+  // X04 draws a tablet and a phone frame (.devframe), scaled to half: each state is measured at the frame's own size
+  frames: { selector: '.devframe', hide: '.sbar', of: (id, state) => (id === 'X04' ? (state === 'phone' ? 1 : 0) : null) },
   seed: ({ project }) => { localStorage.setItem('fx.project', JSON.stringify(project)); },
 };

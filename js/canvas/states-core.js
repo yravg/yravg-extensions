@@ -7,7 +7,8 @@
 import { NUMBER_RE } from './screens.js';
 
 // skip: ['<ID>:<state>'] states left out of the verdicts (listed by the caller as SKIP; never PASS)
-export function verdicts(manifest, hashes, diffResults, drivers, skip = []) {
+// problems: { <ID>: why its scene is refused } (reported ahead of "no scene drives this state")
+export function verdicts(manifest, hashes, diffResults, drivers, skip = [], problems = {}) {
   const byId = Object.fromEntries((diffResults || []).map(r => [r.id, r]));
   const out = [];
   for (const b of manifest) {
@@ -17,13 +18,14 @@ export function verdicts(manifest, hashes, diffResults, drivers, skip = []) {
       const v = { screen: b.screen, board: b.board, state: s.state, verdict: 'FAIL', reason: '' };
       const r = byId[i === 0 ? b.screen : b.screen + ':' + s.state];
       if (changed) v.reason = hashes[b.board] == null ? 'board file not found in the boards folder' : 'board changed since the manifest: rerun lint_boards.mjs --manifest';
+      else if ((problems || {})[b.screen]) v.reason = problems[b.screen];
       else if (!((drivers || {})[b.screen] || []).includes(s.state)) v.reason = 'no scene drives this state';
       else if (!r) v.reason = 'not measured: run the board diff against the app';
       else if (r.textOnly) v.reason = 'no window drawn on the original board: pixel check not possible';
       else if (r.notBuilt) v.reason = 'app shows "Not built yet" (or a [data-todo] stand-in)';
       else if (r.extraLater) v.reason = r.extraLater + ' more data-later controls than the board marks as later';
       else if (r.pass) { v.verdict = 'PASS'; v.reason = r.pct + '% pixels'; }
-      else v.reason = r.why ? r.why + (r.pct != null ? ' (' + r.pct + '% pixels)' : '') : r.pct + '% pixels differ, ' + (r.missing || 0) + ' words missing' + (r.firstMissing && r.firstMissing.length ? ' (' + r.firstMissing.slice(0, 4).join(', ') + ')' : '') + (r.errors && r.errors.length ? ', ' + r.errors.length + ' page errors' : '');
+      else v.reason = r.why ? r.why + (r.pct != null ? ' (' + r.pct + '% pixels)' : '') : r.pct + '% pixels differ, ' + (r.missing || 0) + ' words missing' + (r.missingRuns && r.missingRuns.length ? ' in ' + r.missingRuns.length + (r.missingRuns.length > 7 ? '+' : '') + ' runs (' + r.missingRuns.slice(0, 3).map(x => x.slice(0, 4).join(' ')).join(' / ') + ')' : r.firstMissing && r.firstMissing.length ? ' (' + r.firstMissing.slice(0, 4).join(', ') + ')' : '') + (r.errors && r.errors.length ? ', ' + r.errors.length + ' page errors' : '');
       out.push(v);
     });
   }

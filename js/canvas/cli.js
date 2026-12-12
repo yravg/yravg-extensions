@@ -30,7 +30,11 @@ export const DEFAULTS = {
   paletteInput: '.pal input, [role="dialog"] input',
   boardWindow: '.win, .rwin',      // the drawn app window on a board
   boardNotes: '.note, .newtag, .parttag, .latertag', // reader marks on a board: hidden, never compared
-  appHidden: '[aria-hidden="true"], .sr-only',      // app text a reader does not see
+  boardMarks: '.new, .part, .isnew', // NEW / PARTIAL outlines on a board: their outline removed before the capture
+  boardInset: 1,                   // px cut from each side of the board window (its border, drawn on the board only); 0 = no border
+  frames: null,                    // device-frame boards: { selector, hide?, others?, of(screen, state) -> frame index | null } (section 6)
+  startUrls: false,                // true: a scene may open one same-origin URL before any input (a deep-link start), reported
+  appHidden: '[aria-hidden="true"], .sr-only',      // app text left out of the word check (what a reader does not see)
   boardViewport: { width: 1640, height: 1500 }, // as Milestonium's state gate (tools/board-states.mjs)
   demo: '',                        // shared demo project (JSON), handed to seed()
   variants: '',                    // folder of per-board variants <ID>.json (applied over the demo)
@@ -48,10 +52,16 @@ export async function loadConfig(root, file) {
 }
 
 // Playwright from PLAYWRIGHT_MODULE, this package, or the app (cwd). Not a dependency of this repo.
+// The CommonJS entry (index.js, what require.resolve finds) puts chromium under default when imported: both are read.
+const pw = m => (m && m.chromium ? m : m && m.default && m.default.chromium ? m.default : null);
 export async function loadPlaywright(root) {
-  if (process.env.PLAYWRIGHT_MODULE) return import(pathToFileURL(path.resolve(process.env.PLAYWRIGHT_MODULE)).href);
-  try { return await import('playwright'); } catch { /* not next to this package: try the app */ }
-  try { return await import(pathToFileURL(createRequire(path.join(root, 'noop.js')).resolve('playwright')).href); } catch { /* none */ }
+  if (process.env.PLAYWRIGHT_MODULE) {
+    const m = pw(await import(pathToFileURL(path.resolve(process.env.PLAYWRIGHT_MODULE)).href));
+    if (m) return m;
+    throw new Error('PLAYWRIGHT_MODULE has no chromium: ' + process.env.PLAYWRIGHT_MODULE);
+  }
+  try { const m = pw(await import('playwright')); if (m) return m; } catch { /* not next to this package: try the app */ }
+  try { const m = pw(await import(pathToFileURL(createRequire(path.join(root, 'noop.js')).resolve('playwright')).href)); if (m) return m; } catch { /* none */ }
   throw new Error('Playwright not found: npm i -D playwright in the app, or set PLAYWRIGHT_MODULE=<path to playwright/index.mjs>');
 }
 

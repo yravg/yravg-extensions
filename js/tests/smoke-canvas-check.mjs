@@ -26,10 +26,14 @@ try {
   assert.equal(v('X02', 'one').verdict, 'FAIL');
   assert.match(v('X02', 'one').reason, /Not built yet/);
   assert.match(v('X02', 'two').reason, /no scene drives/);
-  assert.deepEqual(r.summary, { boards: 2, states: 4, pass: 2, fail: 2, skipped: 0 });
+  // X04 is a device-frame board (two frames scaled to half, a status bar hidden, an .isnew outline removed):
+  // each state is measured at its frame's own size
+  assert.equal(v('X04', 'tab').verdict, 'PASS', v('X04', 'tab').reason);
+  assert.equal(v('X04', 'phone').verdict, 'PASS', v('X04', 'phone').reason);
+  assert.deepEqual(r.summary, { boards: 3, states: 6, pass: 4, fail: 2, skipped: 0 });
   assert.ok(fs.existsSync(path.join(FX, '.out/board-diff/X01-diff.png')));
   // X01 is a multi-state board (one [data-view] unit per state): state two is taken from the shown unit
   assert.ok(fs.existsSync(path.join(FX, '.out/board-diff/X01--two-board.png')), 'state two measured from its own unit');
-  assert.equal(r.states.length, 4);
+  assert.equal(r.states.length, 6);
   console.log('canvas smoke: all green');
 } finally { await s.close(); }

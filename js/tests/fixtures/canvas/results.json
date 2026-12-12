@@ -24,5 +24,19 @@
   ],
   "errors": [],
   "notBuilt": true
+ },
+ {
+  "id": "X04",
+  "pass": true,
+  "pct": 0.1,
+  "missing": 0,
+  "errors": []
+ },
+ {
+  "id": "X04:phone",
+  "pass": true,
+  "pct": 0,
+  "missing": 0,
+  "errors": []
  }
 ]

@@ -13,9 +13,9 @@ import * as W from '../canvas/wins.js';
 import * as D from '../canvas/board-diff-core.js';
 import * as V from '../canvas/states-core.js';
 import { boardList, boardUrl } from '../canvas/board-diff.js';
-import { boardHash, parseArgs } from '../canvas/cli.js';
+import { boardHash, parseArgs, loadPlaywright } from '../canvas/cli.js';
 import { run } from '../canvas/run.js';
-import { inputOnly, sceneProblem } from '../canvas/input-only.js';
+import { inputOnly, inputsOf, sceneProblem } from '../canvas/input-only.js';
 import { loadScene, sceneDrivers } from '../canvas/scenes.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), FX = path.join(HERE, 'fixtures/canvas');
@@ -129,7 +129,12 @@ await t('wins: minimise / restore, maximise, dock, close, Favourite star, clamp,
 await t('board diff core: words in order, variants over the demo', () => {
   assert.deepEqual(D.words(' Jacket fabrication\n 40%\xa0 '), ['Jacket', 'fabrication', '40%']);
   assert.deepEqual(D.missingInOrder(['a', 'b', 'c'], ['x', 'a', 'y', 'b', 'c']), []);
-  assert.deepEqual(D.missingInOrder(['a', 'b', 'c'], ['b', 'a']), ['b', 'c']);
+  assert.equal(D.missingInOrder(['a', 'b', 'c'], ['b', 'a']).length, 2, 'only one of a, b can keep its order; c is absent');
+  // one absent word is reported alone: a greedy scan jumping to a later 'the' would lose every word after it
+  const board = 'the plan starts on Monday and the crew sails on Friday'.split(' '), app = 'the plan starts Monday and the crew sails on Friday the end'.split(' ');
+  assert.deepEqual(D.missingInOrder(board, app), ['on']);
+  assert.deepEqual(D.missingRuns('a b c d e f'.split(' '), 'a d e f'.split(' ')), [['b', 'c']]);
+  assert.deepEqual(D.missingRuns('a b c d'.split(' '), 'a c'.split(' ')), [['b'], ['d']]);
   const p = { name: 'A', items: [{ id: 'j', progress: 40, notes: 'n' }, { id: 'x' }] };
   const show = D.applyVariant(p, { items: { j: { progress: 38, notes: null }, x: null, k: { name: 'New' } }, project: { name: 'B' }, show: { c: 9 } });
   assert.deepEqual(p, { name: 'B', items: [{ id: 'j', progress: 38 }, { id: 'k', name: 'New' }] });
@@ -138,7 +143,7 @@ await t('board diff core: words in order, variants over the demo', () => {
 await t('board list and board URLs: manifest boards, or <ID>-*.dc.html in the folder; served or file://', () => {
   const m = JSON.parse(fs.readFileSync(path.join(FX, 'canvas-states.json'), 'utf8'));
   assert.deepEqual(boardList(path.join(FX, 'boards'), m, ['X01']), [{ id: 'X01', file: 'X01-demo-list.dc.html', states: ['one', 'two'] }]);
-  assert.deepEqual(boardList(path.join(FX, 'boards'), null).map(b => b.id), ['X01', 'X02']);
+  assert.deepEqual(boardList(path.join(FX, 'boards'), null).map(b => b.id), ['X01', 'X02', 'X04']);
   assert.equal(boardUrl(path.join(FX, 'boards'), 'X01-a.dc.html'), 'file://' + path.join(FX, 'boards', 'X01-a.dc.html'));
   assert.equal(boardUrl(FX, 'a b.html', 'http://b/c'), 'http://b/c/a%20b.html');
 });
@@ -196,6 +201,35 @@ await t('input-only page: input counted, waits and locators work, no goto / eval
   await again.keyboard.press('k'); await again.locator('b').click(); await again.wait(5); await again.waitFor('#y'); await again.palette('X01');
   assert.equal(s.inputs(), 11, 'inputs through the second wrapper are counted by the first');
   assert.ok(!calls.includes('goto') && !calls.includes('evaluate'));
+  // nothing a scene gets back is a Playwright object; the page and the counter cannot be changed
+  fake.reload = async () => ({ frame: () => ({ page: () => fake }) });
+  const t2 = inputOnly(fake, { id: 'X01', palette: rec('palette') });
+  assert.equal(await t2.reload(), undefined, 'reload resolves to nothing (no Response -> frame -> page)');
+  assert.equal(await t2.locator('b').click(), undefined);
+  assert.throws(() => { 'use strict'; t2.inputs = () => 99; }, TypeError);
+  assert.throws(() => { 'use strict'; t2.keyboard.press = () => 0; }, TypeError);
+  assert.deepEqual(inputsOf(t2), { inputs: 2, start: '' });
+  assert.equal(t2.goto, undefined, 'no goto without startUrls');
+  // locators passed to Playwright are the real ones (dragTo, and, or, filter({ has }))
+  const got = [], realLoc = { dragTo: async x => { got.push(x); }, and: x => { got.push(x); return realLoc; }, filter: o => { got.push(o.has); return realLoc; }, first() { return realLoc; } };
+  const page2 = { ...fake, locator: () => realLoc };
+  const t3 = inputOnly(page2, {});
+  const a = t3.locator('a');
+  await a.dragTo(t3.locator('b')); a.and(t3.locator('c')); a.filter({ has: t3.locator('d') });
+  assert.ok(got.every(x => x === realLoc), 'the proxies are swapped for the real locators');
+});
+await t('startUrls: one same-origin start URL before any input; later or foreign ones throw', async () => {
+  const went = [];
+  const fake = { keyboard: { press: async () => {} }, mouse: {}, url: () => 'http://app/', goto: async u => { went.push(u); return { frame: () => ({}) }; }, waitForTimeout: async () => {} };
+  const s = inputOnly(fake, { startUrls: true, base: 'http://app/' });
+  await assert.rejects(s.goto('http://evil/x'), /not on the app/);
+  assert.equal(await s.goto('/p/x?artifact=y'), undefined);
+  assert.deepEqual(went, ['http://app/p/x?artifact=y']);
+  assert.deepEqual(inputsOf(s), { inputs: 0, start: '/p/x?artifact=y' });
+  await assert.rejects(s.goto('/other'), /URL shortcut/);
+  const s2 = inputOnly(fake, { startUrls: true, base: 'http://app/' });
+  await s2.keyboard.press('k');
+  await assert.rejects(s2.goto('/p/x'), /URL shortcut/);
 });
 await t('scene files: driven states for both shapes; a refused scene drives none; first state needs a scene', async () => {
   const dir = path.join(FX, 'scenes');
@@ -207,9 +241,30 @@ await t('scene files: driven states for both shapes; a refused scene drives none
   const r = await loadScene(bad, 'X01', 'one');
   assert.deepEqual(r.driven, []); assert.match(r.problem, /goto/);
   const m = JSON.parse(fs.readFileSync(path.join(FX, 'canvas-states.json'), 'utf8'));
-  assert.deepEqual(await sceneDrivers(dir, m), { X01: ['one', 'two'], X02: ['one'] });
+  assert.deepEqual(await sceneDrivers(dir, m), { drivers: { X01: ['one', 'two'], X02: ['one'], X04: ['tab', 'phone'] }, problems: {} });
+  const refused = await sceneDrivers(bad, m);
+  assert.deepEqual(refused.drivers, { X01: [] }); assert.match(refused.problems.X01, /scene uses goto: .*\(X01\.mjs\)/);
+  const vr = V.verdicts(m, { [m[0].board]: m[0].hash }, [], refused.drivers, [], refused.problems);
+  assert.match(vr[0].reason, /scene uses goto/, 'a refused scene says why, not just "no scene drives"');
+  // startUrls: goto allowed in the scene source (the runtime still allows it once, before any input)
+  assert.equal((await loadScene(bad, 'X01', 'one', { startUrls: true })).problem, '');
   const v = V.verdicts([{ board: 'a', hash: 'h', screen: 'F01', states: [{ state: 'one' }] }], { a: 'h' }, [{ id: 'F01', pass: true, pct: 0 }], {});
   assert.equal(v[0].verdict, 'FAIL'); assert.equal(v[0].reason, 'no scene drives this state');
+});
+await t('Playwright: a CommonJS entry (chromium under default) loads; a module with no chromium or a crash exits 2', async () => {
+  const dir = path.join(FX, '.out/pw'); fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, 'cjs.cjs'), 'module.exports = { chromium: { launch: () => "ok" } };\n');
+  fs.writeFileSync(path.join(dir, 'none.mjs'), 'export const firefox = {};\n');
+  const old = process.env.PLAYWRIGHT_MODULE;
+  try {
+    process.env.PLAYWRIGHT_MODULE = path.join(dir, 'cjs.cjs');
+    assert.equal((await loadPlaywright(FX)).chromium.launch(), 'ok');
+    process.env.PLAYWRIGHT_MODULE = path.join(dir, 'none.mjs');
+    await assert.rejects(loadPlaywright(FX), /has no chromium/);
+    const l = [];
+    assert.equal(await run(['http://127.0.0.1:9/', '--root', FX, '--only', 'X01'], 'check', x => l.push(x)), 2);
+    assert.ok(l.some(x => x.startsWith('FAIL run: ') && /has no chromium/.test(x)), l.join(' | '));
+  } finally { if (old == null) delete process.env.PLAYWRIGHT_MODULE; else process.env.PLAYWRIGHT_MODULE = old; }
 });
 await t('flags: positional URL, value flags (a URL too), on / off flags never take a value, --k=v', () => {
   const a = parseArgs(['http://x/', '--only', 'F04,F19', '--board-only', '--tol', '30']);
@@ -238,10 +293,11 @@ await t('check CLI on an earlier run (--diff, no browser): lock + one line per s
   const code = await run(['--root', FX, '--diff', 'results.json'], 'check', l => lines.push(l));
   assert.equal(code, 1);
   assert.deepEqual(lines, [
-    'lock: 3 screens, PASS',
+    'lock: 4 screens, PASS',
     'PASS X01 one  0.1% pixels', 'PASS X01 two  0.2% pixels',
     'FAIL X02 one  app shows "Not built yet" (or a [data-todo] stand-in)', 'FAIL X02 two  no scene drives this state',
-    'canvas-states: 2 boards, 4 states, 2 PASS, 2 FAIL',
+    'PASS X04 tab  0.1% pixels', 'PASS X04 phone  0% pixels',
+    'canvas-states: 3 boards, 6 states, 4 PASS, 2 FAIL',
   ]);
   const only = [];
   assert.equal(await run(['--root', FX, '--diff', 'results.json', '--only', 'X01'], 'check', l => only.push(l)), 0);
@@ -259,14 +315,14 @@ await t('states-check CLI (Milestonium flags --diff, --json) exits 0 and writes 
   const lines = [], out = path.join(FX, '.out/states.json');
   fs.mkdirSync(path.dirname(out), { recursive: true });
   assert.equal(await run(['--root', FX, '--diff', 'results.json', '--json', '.out/states.json'], 'states', l => lines.push(l)), 0);
-  assert.equal(JSON.parse(fs.readFileSync(out, 'utf8')).summary.pass, 2);
+  assert.equal(JSON.parse(fs.readFileSync(out, 'utf8')).summary.pass, 4);
   assert.ok(!lines.some(l => l.startsWith('lock:')), 'states-check does not run the lock check');
 });
 await t('--skip: listed states are left out as SKIP, never PASS; state 1 keeps its rule', async () => {
   const lines = [];
   assert.equal(await run(['--root', FX, '--diff', 'results.json', '--skip', 'X02:two,X02:one'], 'check', l => lines.push(l)), 0);
   assert.ok(lines.includes('SKIP X02 two  left out (--skip)'));
-  assert.equal(lines.at(-1), 'canvas-states: 1 boards, 2 states, 2 PASS, 0 FAIL, 2 SKIP');
+  assert.equal(lines.at(-1), 'canvas-states: 2 boards, 4 states, 4 PASS, 0 FAIL, 2 SKIP');
   const one = [];
   assert.equal(await run(['--root', FX, '--diff', 'results.json', '--skip', 'X01:one'], 'check', l => one.push(l)), 1);
   assert.ok(one.includes('PASS X01 two  0.2% pixels'), 'X01 two is still measured as a later state');
@@ -278,10 +334,10 @@ await t('--board-only in the check still fails on a lock problem', async () => {
 });
 await t('lock failure fails the check even when every state passes', async () => {
   const dir = path.join(FX, '.out/badlock'); fs.mkdirSync(dir, { recursive: true });
-  fs.writeFileSync(path.join(dir, 'lock.json'), JSON.stringify({ screens: { X01: 'Demo list', X02: 'Demo detail', X03: 'Settings added after the canvas', X04: 'Retired' } }));
+  fs.writeFileSync(path.join(dir, 'lock.json'), JSON.stringify({ screens: { X01: 'Demo list', X02: 'Demo detail', X03: 'Settings added after the canvas', X04: 'Devices', X05: 'Retired' } }));
   const lines = [];
   const code = await run(['--root', FX, '--diff', 'results.json', '--only', 'X01', '--lock', '.out/badlock/lock.json'], 'check', l => lines.push(l));
-  assert.equal(code, 1); assert.ok(lines.includes('FAIL lock  X04 was removed (a locked number stays)'));
+  assert.equal(code, 1); assert.ok(lines.includes('FAIL lock  X05 was removed (a locked number stays)'));
 });
 
 console.log(failed ? failed + ' failed, ' + pass + ' passed' : 'canvas: ' + pass + ' pass');
