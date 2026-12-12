@@ -1,0 +1,10 @@
+[package]
+name = "yravg-screens-core"
+version = "0.1.0"
+description = "App-neutral Screen number rules for yravg apps: number spelling, lock check, next free number."
+edition.workspace = true
+license-file = "../../LICENSE"
+publish.workspace = true
+
+[dev-dependencies]
+serde_json = "1"
