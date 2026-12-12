@@ -1,0 +1,36 @@
+// Scenes: scenes/<ID>.mjs drives the app from the start page into a board's states, by input only.
+//   export default async (page, h) => { ... }   page: the input-only page (input-only.js); h: { id, state, palette(n),
+//                                                project, show, base }; h.state is the state to reach (the first one too)
+//   export const states = ['state-2', ...]       the later states it drives (the first state is driven by the default)
+// A default export that carries .states (an object keyed by state, as Milestonium's scenes/_lib.mjs defineScene makes)
+// drives exactly those states. A board state no scene drives is FAIL "no scene drives this state", never measured.
+import fs from 'node:fs';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { sceneProblem } from './input-only.js';
+
+// { file, run, driven: [states], problem } or null when the board has no scene file
+export async function loadScene(dir, id, firstState) {
+  if (!dir) return null;
+  const file = path.join(dir, id + '.mjs');
+  if (!fs.existsSync(file)) return null;
+  const problem = sceneProblem(fs.readFileSync(file, 'utf8'));
+  if (problem) return { file, run: null, driven: [], problem };
+  const m = await import(pathToFileURL(file).href);
+  const run = typeof m.default === 'function' ? m.default : null;
+  if (!run) return { file, run: null, driven: [], problem: 'scene has no default export function (page, h)' };
+  const driven = run.states && typeof run.states === 'object' && !Array.isArray(run.states)
+    ? Object.keys(run.states)
+    : [firstState].concat(Array.isArray(m.states) ? m.states : []).filter(Boolean);
+  return { file, run, driven: [...new Set(driven)], problem: '' };
+}
+
+// { <ID>: [driven states] } for the manifest's boards (a refused scene drives none)
+export async function sceneDrivers(dir, manifest) {
+  const out = {};
+  for (const b of manifest || []) {
+    const s = await loadScene(dir, b.screen, b.states && b.states[0] && b.states[0].state);
+    if (s) out[b.screen] = s.driven;
+  }
+  return out;
+}

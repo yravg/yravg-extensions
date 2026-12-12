@@ -1,8 +1,8 @@
 // One verdict per board state of a canvas-states.json manifest (written by spec-to-canvas lint_boards.mjs --manifest).
-// From Milestonium tools/canvas-states-core.mjs (FW.17). State 1 of every board is the original board, verbatim: the
-// board-diff result (pixels <= --max %, words in order, 0 page errors) decides it. A later state passes only when a
-// scene drives its Entry path in the app and board-diff measured it (result id <screen>:<state>); until then it is
-// FAIL, never PASS. A board whose file hash changed since the manifest is FAIL in every state.
+// From Milestonium tools/canvas-states-core.mjs (FW.17) and tools/board-states.mjs (FW.18). Every state, the first one
+// included, passes only when a scene drives its Entry path in the app and the board diff measured it (result id
+// <screen> for the first state, <screen>:<state> for a later one) within the rules; a state no scene drives is FAIL
+// "no scene drives this state", never PASS. A board whose file hash changed since the manifest is FAIL in every state.
 
 import { NUMBER_RE } from './screens.js';
 
@@ -17,13 +17,13 @@ export function verdicts(manifest, hashes, diffResults, drivers, skip = []) {
       const v = { screen: b.screen, board: b.board, state: s.state, verdict: 'FAIL', reason: '' };
       const r = byId[i === 0 ? b.screen : b.screen + ':' + s.state];
       if (changed) v.reason = hashes[b.board] == null ? 'board file not found in the boards folder' : 'board changed since the manifest: rerun lint_boards.mjs --manifest';
-      else if (i > 0 && !((drivers || {})[b.screen] || []).includes(s.state)) v.reason = 'no scene drives this state\'s Entry path yet';
+      else if (!((drivers || {})[b.screen] || []).includes(s.state)) v.reason = 'no scene drives this state';
       else if (!r) v.reason = 'not measured: run the board diff against the app';
       else if (r.textOnly) v.reason = 'no window drawn on the original board: pixel check not possible';
       else if (r.notBuilt) v.reason = 'app shows "Not built yet" (or a [data-todo] stand-in)';
       else if (r.extraLater) v.reason = r.extraLater + ' more data-later controls than the board marks as later';
       else if (r.pass) { v.verdict = 'PASS'; v.reason = r.pct + '% pixels'; }
-      else v.reason = r.why ? r.why : r.pct + '% pixels differ, ' + (r.missing || 0) + ' words missing' + (r.firstMissing && r.firstMissing.length ? ' (' + r.firstMissing.slice(0, 4).join(', ') + ')' : '') + (r.errors && r.errors.length ? ', ' + r.errors.length + ' page errors' : '');
+      else v.reason = r.why ? r.why + (r.pct != null ? ' (' + r.pct + '% pixels)' : '') : r.pct + '% pixels differ, ' + (r.missing || 0) + ' words missing' + (r.firstMissing && r.firstMissing.length ? ' (' + r.firstMissing.slice(0, 4).join(', ') + ')' : '') + (r.errors && r.errors.length ? ', ' + r.errors.length + ' page errors' : '');
       out.push(v);
     });
   }

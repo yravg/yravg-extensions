@@ -9,12 +9,14 @@ body{margin:0;padding:40px;font:13px Arial,Helvetica,sans-serif}
 <body><div class="board" data-screen="X01">
 <h1>X01 · Demo list</h1>
 <p class="note">Reader note: not part of the app window.</p>
-<div class="win"><div class="in" data-screen="X01"><h2>Jacket fabrication</h2><div>Start 2027-03-01 · 40 %</div><div class="bar"></div></div></div>
+<!-- one unit per state, as the canvas runtime draws them: the switch shows one, hides the others -->
+<div data-view="one"><div class="win"><div class="in" data-screen="X01"><h2>Jacket fabrication</h2><div>Start 2027-03-01 · 40 %</div><div class="bar"></div></div></div></div>
+<div data-view="two" style="display:none"><div class="win"><div class="in" data-screen="X01"><h2>Pre-commissioning</h2><div>Start 2027-11-15 · 0 %</div><div class="bar"></div></div></div></div>
 <ul class="states">
  <li class="state" data-state="one">one: Entry: Start page: Cmd/Ctrl+K, type X01, Enter. · Data: demo.json</li>
  <li class="state" data-state="two">two: Entry: From one: click Next. · Data: demo.json</li>
 </ul>
-<button data-state="one" onclick="document.querySelector('.in').innerHTML=window.S1">one</button>
-<button data-state="two" onclick="document.querySelector('.in').innerHTML=window.S2">two</button>
-<script>window.S1="<h2>Jacket fabrication</h2><div>Start 2027-03-01 · 40 %</div><div class=\"bar\"></div>";window.S2="<h2>Pre-commissioning</h2><div>Start 2027-11-15 · 0 %</div><div class=\"bar\"></div>";</script>
+<button data-state="one" onclick="show('one')">one</button>
+<button data-state="two" onclick="show('two')">two</button>
+<script>function show(v) { document.querySelectorAll('[data-view]').forEach(u => { u.style.display = u.dataset.view === v ? '' : 'none'; }); }</script>
 </div></body></html>

@@ -1,6 +1,8 @@
-// The canvas check end to end in a real browser, on the fixture app (js/tests/fixtures/canvas): X01 matches its board
-// in both states, X02 says "Not built yet" and fails, the lock check passes. Needs Playwright (PLAYWRIGHT_MODULE or an
-// installed playwright); without it the test says SKIP and exits 0. Run: npm run test:canvas-smoke
+// The canvas check end to end in a real browser, on the fixture app (js/tests/fixtures/canvas): X01 (a multi-state board,
+// one [data-view] unit per state, driven by an input-only scene) matches its board in both states, X02 (a scene in the
+// shape of Milestonium's defineScene) says "Not built yet" and fails, X02's second state has no scene and fails unmeasured,
+// the lock check passes. Needs Playwright (PLAYWRIGHT_MODULE or an installed playwright); without it the test says SKIP
+// and exits 0. Run: npm run test:canvas-smoke
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -26,5 +28,8 @@ try {
   assert.match(v('X02', 'two').reason, /no scene drives/);
   assert.deepEqual(r.summary, { boards: 2, states: 4, pass: 2, fail: 2, skipped: 0 });
   assert.ok(fs.existsSync(path.join(FX, '.out/board-diff/X01-diff.png')));
+  // X01 is a multi-state board (one [data-view] unit per state): state two is taken from the shown unit
+  assert.ok(fs.existsSync(path.join(FX, '.out/board-diff/X01--two-board.png')), 'state two measured from its own unit');
+  assert.equal(r.states.length, 4);
   console.log('canvas smoke: all green');
 } finally { await s.close(); }

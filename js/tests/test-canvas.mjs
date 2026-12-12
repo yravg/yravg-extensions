@@ -15,6 +15,8 @@ import * as V from '../canvas/states-core.js';
 import { boardList, boardUrl } from '../canvas/board-diff.js';
 import { boardHash, parseArgs } from '../canvas/cli.js';
 import { run } from '../canvas/run.js';
+import { inputOnly, sceneProblem } from '../canvas/input-only.js';
+import { loadScene, sceneDrivers } from '../canvas/scenes.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), FX = path.join(HERE, 'fixtures/canvas');
 let pass = 0, failed = 0;
@@ -155,7 +157,7 @@ await t('verdicts: state 1 from the diff, later states need a scene, changed or 
   ];
   const hashes = { 'F04.html': 'a', 'F05.html': 'b', 'F06.html': 'x', 'F07.html': null, 'F08.html': 'e', 'F09.html': 'f' };
   const diff = [{ id: 'F04', pass: true, pct: 0.4 }, { id: 'F04:two', pass: true, pct: 0.2 }, { id: 'F05', pass: false, pct: 12.5, missing: 3, firstMissing: ['Lag'], errors: ['boom'] }, { id: 'F08', pass: false, notBuilt: true, pct: 0 }, { id: 'F09', pass: false, extraLater: 2, pct: 0 }];
-  const v = V.verdicts(man, hashes, diff, { F04: ['two'] }), at = (n, s) => v.find(x => x.screen === n && x.state === s);
+  const v = V.verdicts(man, hashes, diff, { F04: ['one', 'two'], F05: ['one'], F06: ['one'], F07: ['one'], F08: ['one'], F09: ['one'] }), at = (n, s) => v.find(x => x.screen === n && x.state === s);
   assert.equal(at('F04', 'one').verdict, 'PASS'); assert.equal(at('F04', 'two').verdict, 'PASS');
   assert.match(at('F04', 'three').reason, /no scene drives/);
   assert.match(at('F05', 'one').reason, /12\.5% pixels differ, 3 words missing \(Lag\), 1 page errors/);
@@ -171,6 +173,43 @@ await t('manifest problems: shape of lint_boards.mjs --manifest output', () => {
     ['a: screen X1 is not a Screen number', 'a: no states', 'b: no hash', 'b: a state without a name', 'c: screen F01 is on two boards', 'd: screen F01 is on two boards']);
   assert.ok(V.NOT_BUILT.test('Feature: Not built yet.')); assert.ok(!V.NOT_BUILT.test('Not built'));
   assert.deepEqual(V.manifestProblems([{ board: 'a', hash: 'h', screen: 'F01', states: [{ state: 's' }, { state: 's' }] }]), ['a: state s is listed twice']);
+});
+await t('scenes: a source that reaches past the input-only page is refused (comments may name the calls)', () => {
+  for (const bad of ["await page.goto('/x')", 'await page.evaluate(() => 1)', "page.$eval('b', b => b.click())", "ctx.addInitScript(f)", "localStorage.setItem('a', 1)", 'sessionStorage.clear()', 'loc._frame', 'Object.prototype.x', 'globalThis.fetch']) assert.ok(sceneProblem(bad), bad);
+  assert.match(sceneProblem("await page.goto('/x')"), /scene uses goto: scenes get an input-only page/);
+  assert.equal(sceneProblem("// no page.goto( here\n/* nor page.evaluate( */\nawait page.keyboard.press('Enter');"), '');
+});
+await t('input-only page: input counted, waits and locators work, no goto / evaluate / storage; wraps again (Milestonium defineScene)', async () => {
+  const calls = [], rec = k => async (...x) => { calls.push(k); return x; };
+  const loc = { click: rec('click'), focus: rec('focus'), waitFor: rec('waitFor'), count: async () => 1, first() { return loc; }, evaluate: rec('evaluate'), page: () => fake, _frame: {} };
+  const fake = { keyboard: { press: rec('press'), type: rec('type'), down: rec('down'), up: rec('up'), insertText: rec('ins') }, mouse: { click: rec('mclick'), move: rec('move'), down: rec('md'), up: rec('mu'), wheel: rec('wheel'), dblclick: rec('mdbl') },
+    locator: () => loc, getByRole: () => loc, getByText: () => loc, getByLabel: () => loc, getByTitle: () => loc, getByPlaceholder: () => loc, getByTestId: () => loc, getByAltText: () => loc,
+    waitForTimeout: rec('wait'), waitForSelector: rec('waitSel'), url: () => 'http://x/', reload: rec('reload'), goto: rec('goto'), evaluate: rec('evaluate'), context: () => ({}) };
+  const s = inputOnly(fake, { id: 'X01', palette: rec('palette') });
+  for (const k of ['goto', 'evaluate', 'context', 'addInitScript', 'route']) assert.equal(s[k], undefined, k);
+  await s.keyboard.press('Enter'); await s.locator('b').first().click(); await s.getByRole('button').focus(); await s.wait(10); await s.waitFor('#x'); await s.palette('X01');
+  assert.equal(s.inputs(), 6);
+  assert.throws(() => s.locator('b').evaluate, /input and reading only/);
+  assert.throws(() => s.locator('b')._frame, /may not read locator\._frame/);
+  assert.throws(() => s.locator('b').page, /input and reading only/);
+  const again = inputOnly(s, { id: 'X01', palette: s.palette }); // what Milestonium's scenes/_lib.mjs does with the page it gets
+  await again.keyboard.press('k'); await again.locator('b').click(); await again.wait(5); await again.waitFor('#y'); await again.palette('X01');
+  assert.equal(s.inputs(), 11, 'inputs through the second wrapper are counted by the first');
+  assert.ok(!calls.includes('goto') && !calls.includes('evaluate'));
+});
+await t('scene files: driven states for both shapes; a refused scene drives none; first state needs a scene', async () => {
+  const dir = path.join(FX, 'scenes');
+  assert.deepEqual((await loadScene(dir, 'X01', 'one')).driven, ['one', 'two']);
+  assert.deepEqual((await loadScene(dir, 'X02', 'one')).driven, ['one']);
+  assert.equal(await loadScene(dir, 'X09', 'one'), null);
+  const bad = path.join(FX, '.out/badscenes'); fs.mkdirSync(bad, { recursive: true });
+  fs.writeFileSync(path.join(bad, 'X01.mjs'), "export default async page => { await page.goto('http://x/'); };\n");
+  const r = await loadScene(bad, 'X01', 'one');
+  assert.deepEqual(r.driven, []); assert.match(r.problem, /goto/);
+  const m = JSON.parse(fs.readFileSync(path.join(FX, 'canvas-states.json'), 'utf8'));
+  assert.deepEqual(await sceneDrivers(dir, m), { X01: ['one', 'two'], X02: ['one'] });
+  const v = V.verdicts([{ board: 'a', hash: 'h', screen: 'F01', states: [{ state: 'one' }] }], { a: 'h' }, [{ id: 'F01', pass: true, pct: 0 }], {});
+  assert.equal(v[0].verdict, 'FAIL'); assert.equal(v[0].reason, 'no scene drives this state');
 });
 await t('flags: positional URL, value flags (a URL too), on / off flags never take a value, --k=v', () => {
   const a = parseArgs(['http://x/', '--only', 'F04,F19', '--board-only', '--tol', '30']);
@@ -201,7 +240,7 @@ await t('check CLI on an earlier run (--diff, no browser): lock + one line per s
   assert.deepEqual(lines, [
     'lock: 3 screens, PASS',
     'PASS X01 one  0.1% pixels', 'PASS X01 two  0.2% pixels',
-    'FAIL X02 one  app shows "Not built yet" (or a [data-todo] stand-in)', "FAIL X02 two  no scene drives this state's Entry path yet",
+    'FAIL X02 one  app shows "Not built yet" (or a [data-todo] stand-in)', 'FAIL X02 two  no scene drives this state',
     'canvas-states: 2 boards, 4 states, 2 PASS, 2 FAIL',
   ]);
   const only = [];

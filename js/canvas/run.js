@@ -3,10 +3,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { parseArgs, loadConfig, boardHashes, sceneDrivers, readJson, SettingError, SWITCHES } from './cli.js';
+import { parseArgs, loadConfig, boardHashes, readJson, SettingError, SWITCHES } from './cli.js';
 import { runBoardDiff } from './board-diff.js';
 import { verdicts, summary, manifestProblems } from './states-core.js';
 import { checkLock, normNumber } from './screens.js';
+import { sceneDrivers } from './scenes.js';
 
 export const USAGE = `usage: yravg-canvas-check <app-url> [flags]     (node js/canvas/check.mjs)
   --manifest <canvas-states.json>   spec-to-canvas lint_boards.mjs --manifest output (config: manifest)
@@ -69,8 +70,7 @@ async function runChecked(argv, mode, log) {
   }
   if (mode !== 'board-diff' && !flags['board-only'] && !manifest) { log('no manifest: --manifest <canvas-states.json> or manifest in canvas-check.config.mjs'); return 2; }
   const skip = list(flags.skip) || (Array.isArray(cfg.skip) ? cfg.skip : []);
-  const ids = manifest ? manifest.map(b => b.screen) : [];
-  const drivers = await sceneDrivers(cfg.scenes ? path.resolve(root, cfg.scenes) : '', ids);
+  const drivers = await sceneDrivers(cfg.scenes ? path.resolve(root, cfg.scenes) : '', manifest);
   let results;
   if (mode !== 'board-diff' && flags.diff) results = readJson(path.resolve(root, flags.diff));
   else if (mode === 'states') results = fs.existsSync(path.join(out, 'results.json')) ? readJson(path.join(out, 'results.json')) : [];
