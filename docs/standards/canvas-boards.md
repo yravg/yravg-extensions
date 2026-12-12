@@ -8,7 +8,8 @@ Screen, Screen number, Floating window, Favourite star, Command palette, Navigat
 ## 1. One board = one feature = one Screen
 
 - Every canvas board is one Screen with a **permanent Screen number equal to the board ID**: F01, H01, R01, U01, S02,
-  T01 ... (one capital letter and two or three digits; the letter is the board's series).
+  T01 ... (one capital letter and two or three digits with no spare leading zero: F01-F09, F10-F999; F00, F001 and
+  F010 are not numbers; the letter is the board's series). Typed spellings (`f8`, `F008`) resolve to the one form.
 - A screen built after the canvas takes the **next free number** in its series (one above the highest ever used, lock
   file included) and says `after: true`. A number is **never changed, removed or reused**.
 - Feature IDs inside a board (`data-feature="FT101"`) are not Screen numbers; one Screen holds many features.
@@ -86,11 +87,31 @@ npx yravg-canvas-check http://127.0.0.1:<port>/            # with canvas-check.c
 # or, from a sibling checkout:  node ../yravg-extensions/js/canvas/check.mjs http://127.0.0.1:<port>/ --config canvas-check.config.mjs
 ```
 
-Prints `lock: ...`, one `PASS` / `FAIL <screen> <state>  <reason>` line per board state and a summary; exit 1 when
-anything fails. Flags: `--manifest`, `--boards`, `--registry`, `--lock`, `--only F04,F19`, `--tol 24`, `--max 1`,
-`--out .checkpoints/board-diff` (board, app and diff PNGs per state plus `results.json`), `--board-only`,
-`--diff <results.json>` (no browser), `--json <file>`, `--config`. Milestonium-compatible single steps:
-`js/canvas/board-diff.mjs` (flags of `tools/board-diff.mjs`) and `js/canvas/states-check.mjs` (`--diff`, `--json`).
+Prints `lock: ...`, one `PASS` / `FAIL` / `SKIP <screen> <state>  <reason>` line per board state and a summary.
+
+Flags (`--k v` or `--k=v`; `--help` and `--board-only` take no value):
+
+| Flag | What |
+|---|---|
+| `--manifest`, `--boards`, `--registry`, `--lock`, `--config` | the files (or the same keys in the config) |
+| `--only F04,F19` | whole boards to check |
+| `--skip S49:live,S50:offline` | single states left out, printed as `SKIP` and never counted as PASS (e.g. live-only states in a sample-mode run; config key `skip`) |
+| `--tol 24`, `--max 1` | pixel tolerance per channel, % of pixels allowed to differ |
+| `--out .checkpoints/board-diff` | board, app and diff PNGs per state plus `results.json` |
+| `--board-only` | capture the boards only (sizes, no app) |
+| `--diff <results.json>` | verdicts from an earlier run, no browser |
+| `--json <file>` | write `{ summary, lock, states }` |
+| `--boards-url <url>` | load the boards from this server instead of from disk |
+
+**Boards load from disk** (`file://<boards>/<file>`), so the app URL only has to serve the app. Use `--boards-url` (or
+config `boardsUrl`) when a board needs a server (it fetches root-relative `/assets`).
+
+**Exit codes**: `check.mjs` (the gate) exits **0** when every state passes and the lock check passes, **1** when anything
+fails (a state, the lock check, or a bad manifest), **2** when a setting is missing (no URL, manifest or boards folder).
+The Milestonium-compatible single steps `js/canvas/board-diff.mjs` (flags of `tools/board-diff.mjs`) and
+`js/canvas/states-check.mjs` (`--diff`, `--json`) exit 0 after a run, as Milestonium's tools did, and also 1 on a bad
+manifest and 2 on a missing setting.
+
 Playwright comes from the app (`npm i -D playwright`) or `PLAYWRIGHT_MODULE=<path to playwright/index.mjs>`.
 
 `canvas-check.config.mjs` (all keys optional; defaults in `js/canvas/cli.js`):
@@ -102,6 +123,7 @@ export default {
   start: '#/home', ready: '.win', overlay: '.ovl', paletteKey: 'ControlOrMeta+k', paletteInput: '.pal input',
   boardWindow: '.win, .rwin', boardNotes: '.note, .newtag, .parttag, .latertag', appHidden: '[aria-hidden="true"], .sr-only',
   demo: 'samples/demo.json', variants: 'samples/variants', scenes: 'docs/design/<canvas>/scenes',
+  skip: [], boardsUrl: '', out: '.checkpoints/board-diff',
   seed: ({ project, id, state }) => { /* runs in the page before the app loads: put the demo project in storage */ },
 };
 ```

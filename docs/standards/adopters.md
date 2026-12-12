@@ -52,9 +52,12 @@ PLAYWRIGHT_MODULE=app/node_modules/playwright/index.mjs npx yravg-canvas-check h
 
 Notes for the switch: the old flags still work (`js/canvas/board-diff.mjs <url> --only --tol --max --out
 --board-only`, `js/canvas/states-check.mjs --diff --json`). Differences: boards now come from the manifest's folder
-(v2), not `feature-windows-canvas/project`; a scene may `export const states` so later states are measured
-(result id `<ID>:<state>`); a `[data-todo]` stand-in or extra `data-later` controls now fail a state; `check.mjs`
-exits 1 on any FAIL (the single steps still exit 0).
+(v2), not `feature-windows-canvas/project`, and load from disk (`file://`) instead of the static server (set
+`boardsUrl: 'http://127.0.0.1:4471/docs/design/feature-windows-canvas/v2/project/'` if a board needs served assets); a
+scene may `export const states` so later states are measured (result id `<ID>:<state>`); `--skip <ID>:<state>,...`
+leaves single states out as SKIP; a `[data-todo]` stand-in or extra `data-later` controls now fail a state;
+`check.mjs` exits 1 on any FAIL and 2 on a missing setting (the single steps still exit 0 after a run, 1 on a bad
+manifest, 2 on a missing setting).
 
 ## 2. Spekin (to adopt)
 
@@ -81,7 +84,12 @@ Steps (each one commit in Spekin, its gate green after each):
 6. `canvas-check.config.mjs` at the root: `manifest: 'docs/design/spekin-canvas/canvas-states.json'`, `boards:
    'docs/design/spekin-canvas/project'`, `registry`, `lock`, `contiguous: false`, `boardWindow: '.sp-app, .int-app,
    .gpa-pub, .gpa-iv'`, `ready: '.sp-app, .int-app, .gpa-pub, .gpa-iv'`, and scenes generated from
-   `tools/harness/paths` (one `scenes/<ID>.mjs` per board, `export const states` for its later states). Live-only
-   states (`tools/harness/live-only.json`) stay out of the sample-mode run (`--only`).
-7. Run `node ../yravg-extensions/js/canvas/check.mjs http://127.0.0.1:5173/`; it must match `npm run harness` state
-   for state before it replaces it. Record the counts in `docs/handoff/implementation.md` and update the table above.
+   `tools/harness/paths` (one `scenes/<ID>.mjs` per board, `export const states` for its later states). The live-only
+   boards (`tools/harness/live-only.json`, S42-S57) stay out of the sample-mode run through the config's `skip`
+   list, built in the config file itself:
+   `skip: manifest.filter(b => live.boards.includes(b.board)).flatMap(b => b.states.map(s => b.screen + ':' + s.state))`
+   (they print as `SKIP`, never PASS). Spekin's boards link `spekin.css` and `./support.js` relatively, so they load
+   from disk; no `boardsUrl` needed (the app URL only serves the app).
+7. Run `node ../yravg-extensions/js/canvas/check.mjs http://127.0.0.1:5173/` (exit 0 = every state PASS and the lock
+   check PASS, 1 = something failed, 2 = a setting is missing); it must match `npm run harness` state for state before
+   it replaces it. Record the counts in `docs/handoff/implementation.md` and update the table above.
