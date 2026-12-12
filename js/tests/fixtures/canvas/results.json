@@ -4,14 +4,16 @@
   "pass": true,
   "pct": 0.1,
   "missing": 0,
-  "errors": []
+  "errors": [],
+  "inputs": 3
  },
  {
   "id": "X01:two",
   "pass": true,
   "pct": 0.2,
   "missing": 0,
-  "errors": []
+  "errors": [],
+  "inputs": 3
  },
  {
   "id": "X02",
@@ -23,6 +25,23 @@
    "Planner"
   ],
   "errors": [],
-  "notBuilt": true
+  "notBuilt": true,
+  "inputs": 3
+ },
+ {
+  "id": "X04",
+  "pass": true,
+  "pct": 0.1,
+  "missing": 0,
+  "errors": [],
+  "inputs": 3
+ },
+ {
+  "id": "X04:phone",
+  "pass": true,
+  "pct": 0,
+  "missing": 0,
+  "errors": [],
+  "inputs": 3
  }
 ]

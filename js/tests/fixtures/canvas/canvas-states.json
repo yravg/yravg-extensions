@@ -1,7 +1,7 @@
 [
   {
     "board": "X01-demo-list.dc.html",
-    "hash": "cfbd46a8acc530c6",
+    "hash": "d38d5d18a7d04fe1",
     "screen": "X01",
     "features": [
       "FX101"
@@ -37,6 +37,28 @@
       {
         "state": "two",
         "entry": "From one: click Owner.",
+        "data": "demo.json"
+      }
+    ],
+    "controls": [],
+    "later": []
+  },
+  {
+    "board": "X04-devices.dc.html",
+    "hash": "2cbd5fd0bb681f80",
+    "screen": "X04",
+    "features": [
+      "FX401"
+    ],
+    "states": [
+      {
+        "state": "tab",
+        "entry": "Start page: Cmd/Ctrl+K, type X04, Enter.",
+        "data": "demo.json"
+      },
+      {
+        "state": "phone",
+        "entry": "From tab: press Next.",
         "data": "demo.json"
       }
     ],

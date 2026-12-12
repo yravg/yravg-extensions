@@ -1,0 +1,24 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>X04 Devices</title><style>
+body{margin:0;padding:40px;font:13px Arial,Helvetica,sans-serif}
+.win{border:1px solid #8a93a6;width:400px;height:260px;position:relative;overflow:hidden}
+.dev{box-sizing:border-box;background:#eef3fb;font:14px/20px Arial,Helvetica,sans-serif;color:#1d2330;padding:12px}.dev .dv{font-size:18px;line-height:24px;font-weight:bold}.dev .ln{height:16px;background:#3b6fd8;margin-top:10px}
+.devframe{position:absolute;top:10px;transform:scale(.5);transform-origin:0 0;border-radius:8px}
+.sbar{height:20px;background:#222;color:#fff;font-size:12px;line-height:20px;padding:0 8px;margin:-12px -12px 8px}
+.isnew{outline:2px solid #e33;outline-offset:2px}
+.note{color:#a33}
+</style></head>
+<body><div class="board" data-screen="X04">
+<h1>X04 · Devices</h1>
+<p class="note">Reader note: the same screen on a tablet and a phone, scaled to half.</p>
+<div class="win">
+ <div class="dev devframe" style="left:10px;width:300px;height:200px"><div class="sbar">9:41</div><div class="dv isnew">Tablet list</div><div>Jacket fabrication</div><div class="ln"></div></div>
+ <div class="dev devframe" style="left:200px;width:150px;height:250px"><div class="sbar">9:41</div><div class="dv">Phone review</div><div>Pre-commissioning</div><div class="ln"></div></div>
+</div>
+<ul class="states">
+ <li class="state" data-state="tab">tab: Entry: Start page: Cmd/Ctrl+K, type X04, Enter. · Data: demo.json</li>
+ <li class="state" data-state="phone">phone: Entry: From tab: press Next. · Data: demo.json</li>
+</ul>
+<button data-state="tab">tab</button>
+<button data-state="phone">phone</button>
+</div></body></html>

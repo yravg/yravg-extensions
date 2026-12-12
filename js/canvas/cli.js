@@ -30,11 +30,15 @@ export const DEFAULTS = {
   paletteInput: '.pal input, [role="dialog"] input',
   boardWindow: '.win, .rwin',      // the drawn app window on a board
   boardNotes: '.note, .newtag, .parttag, .latertag', // reader marks on a board: hidden, never compared
-  appHidden: '[aria-hidden="true"], .sr-only',      // app text a reader does not see
-  boardViewport: { width: 1640, height: 1720 },
+  boardMarks: '.new, .part, .isnew', // NEW / PARTIAL outlines on a board: their outline removed before the capture
+  boardInset: 1,                   // px cut from each side of the board window (its border, drawn on the board only); 0 = no border
+  frames: null,                    // device-frame boards: { selector, hide?, others?, of(screen, state) -> frame index | null } (section 6)
+  startUrls: false,                // true: a scene may open one same-origin URL before any input (a deep-link start), reported
+  appHidden: '[aria-hidden="true"], .sr-only',      // app text left out of the word check (what a reader does not see)
+  boardViewport: { width: 1640, height: 1500 }, // as Milestonium's state gate (tools/board-states.mjs)
   demo: '',                        // shared demo project (JSON), handed to seed()
   variants: '',                    // folder of per-board variants <ID>.json (applied over the demo)
-  scenes: '',                      // folder of scenes <ID>.mjs: default export (page, h) drives the app into the board's state
+  scenes: '',                      // folder of scenes <ID>.mjs (scenes.js): drive the app into each state through an input-only page
   skip: [],                        // ['<ID>:<state>'] states left out, listed as SKIP (e.g. live-only states)
   boardsUrl: '',                   // serve the boards from here instead of loading them from disk
   seed: null,                      // (arg: { project, id }) => void, run in the page before the app loads (Playwright init script)
@@ -48,10 +52,16 @@ export async function loadConfig(root, file) {
 }
 
 // Playwright from PLAYWRIGHT_MODULE, this package, or the app (cwd). Not a dependency of this repo.
+// The CommonJS entry (index.js, what require.resolve finds) puts chromium under default when imported: both are read.
+const pw = m => (m && m.chromium ? m : m && m.default && m.default.chromium ? m.default : null);
 export async function loadPlaywright(root) {
-  if (process.env.PLAYWRIGHT_MODULE) return import(pathToFileURL(path.resolve(process.env.PLAYWRIGHT_MODULE)).href);
-  try { return await import('playwright'); } catch { /* not next to this package: try the app */ }
-  try { return await import(pathToFileURL(createRequire(path.join(root, 'noop.js')).resolve('playwright')).href); } catch { /* none */ }
+  if (process.env.PLAYWRIGHT_MODULE) {
+    const m = pw(await import(pathToFileURL(path.resolve(process.env.PLAYWRIGHT_MODULE)).href));
+    if (m) return m;
+    throw new Error('PLAYWRIGHT_MODULE has no chromium: ' + process.env.PLAYWRIGHT_MODULE);
+  }
+  try { const m = pw(await import('playwright')); if (m) return m; } catch { /* not next to this package: try the app */ }
+  try { const m = pw(await import(pathToFileURL(createRequire(path.join(root, 'noop.js')).resolve('playwright')).href)); if (m) return m; } catch { /* none */ }
   throw new Error('Playwright not found: npm i -D playwright in the app, or set PLAYWRIGHT_MODULE=<path to playwright/index.mjs>');
 }
 
@@ -61,18 +71,6 @@ export function boardHashes(manifest, dir) {
   return Object.fromEntries(manifest.map(b => { const f = path.join(dir, b.board); return [b.board, fs.existsSync(f) ? boardHash(fs.readFileSync(f, 'utf8')) : null]; }));
 }
 
-// states each scene drives from the start page: scenes/<ID>.mjs may export states = ['state-2', ...]
-export async function sceneDrivers(dir, ids) {
-  const out = {};
-  if (!dir || !fs.existsSync(dir)) return out;
-  for (const id of ids) {
-    const f = path.join(dir, id + '.mjs');
-    if (!fs.existsSync(f)) continue;
-    const m = await import(pathToFileURL(f).href);
-    if (Array.isArray(m.states)) out[id] = m.states.slice();
-  }
-  return out;
-}
 
 // a settings file problem (missing, unreadable, not JSON): the CLI prints the message and exits 2
 export class SettingError extends Error {}

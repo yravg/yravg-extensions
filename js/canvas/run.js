@@ -3,10 +3,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { parseArgs, loadConfig, boardHashes, sceneDrivers, readJson, SettingError, SWITCHES } from './cli.js';
+import { parseArgs, loadConfig, boardHashes, readJson, SettingError, SWITCHES } from './cli.js';
 import { runBoardDiff } from './board-diff.js';
 import { verdicts, summary, manifestProblems } from './states-core.js';
 import { checkLock, normNumber } from './screens.js';
+import { sceneDrivers } from './scenes.js';
 
 export const USAGE = `usage: yravg-canvas-check <app-url> [flags]     (node js/canvas/check.mjs)
   --manifest <canvas-states.json>   spec-to-canvas lint_boards.mjs --manifest output (config: manifest)
@@ -25,7 +26,10 @@ const list = v => (v && v !== true ? String(v).split(',').map(s => s.trim()).fil
 // mode 'check' (the gate) exits 1 on any FAIL; 'board-diff' and 'states' (Milestonium's single steps) exit 0 after a
 // run, as Milestonium's tools did. Every mode exits 1 on a bad manifest and 2 when a setting is missing.
 export async function run(argv, mode = 'check', log = l => console.log(l)) {
-  try { return await runChecked(argv, mode, log); } catch (e) { if (e instanceof SettingError) { log(e.message); return 2; } throw e; }
+  try { return await runChecked(argv, mode, log); } catch (e) {
+    if (e instanceof SettingError) { log(e.message); return 2; }
+    log('FAIL run: ' + String((e && e.stack) || e).split('\n').slice(0, 3).join(' | ')); return 2; // a crash is never a verdict
+  }
 }
 
 async function runChecked(argv, mode, log) {
@@ -69,8 +73,7 @@ async function runChecked(argv, mode, log) {
   }
   if (mode !== 'board-diff' && !flags['board-only'] && !manifest) { log('no manifest: --manifest <canvas-states.json> or manifest in canvas-check.config.mjs'); return 2; }
   const skip = list(flags.skip) || (Array.isArray(cfg.skip) ? cfg.skip : []);
-  const ids = manifest ? manifest.map(b => b.screen) : [];
-  const drivers = await sceneDrivers(cfg.scenes ? path.resolve(root, cfg.scenes) : '', ids);
+  const { drivers, problems } = await sceneDrivers(cfg.scenes ? path.resolve(root, cfg.scenes) : '', manifest, { startUrls: !!cfg.startUrls });
   let results;
   if (mode !== 'board-diff' && flags.diff) results = readJson(path.resolve(root, flags.diff));
   else if (mode === 'states') results = fs.existsSync(path.join(out, 'results.json')) ? readJson(path.join(out, 'results.json')) : [];
@@ -86,7 +89,7 @@ async function runChecked(argv, mode, log) {
 
   const scope = only ? manifest.filter(b => only.includes(b.screen)) : manifest;
   const skipped = scope.flatMap(b => b.states.map(st => b.screen + ':' + st.state)).filter(k => skip.includes(k));
-  const v = verdicts(scope, boardHashes(scope, boardsDir), results, drivers, skip);
+  const v = verdicts(scope, boardHashes(scope, boardsDir), results, drivers, skip, problems);
   for (const k of skipped) log('SKIP ' + k.replace(':', ' ') + '  left out (--skip)');
   for (const x of v) log((x.verdict + '   ').slice(0, 5) + x.screen + ' ' + x.state + '  ' + x.reason);
   const s = { ...summary(v), skipped: skipped.length };

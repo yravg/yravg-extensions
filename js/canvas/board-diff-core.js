@@ -3,11 +3,39 @@
 // the words a reader sees, in order
 export const words = t => String(t).replace(/[ \s]+/g, ' ').trim().split(' ').filter(Boolean);
 
-// the board's words that the app is missing, in order: one pass over the app's words (a subsequence match)
+// the board's words that the app is missing, in board order. The board's words must appear in the app in the same
+// order (a subsequence); the missing ones are those outside the longest common subsequence, so one absent or misplaced
+// word is reported alone instead of every board word after it (a greedy scan that jumps ahead to a later match of a
+// common word loses the rest). Very long texts (> 20 M word pairs) fall back to a greedy scan that re-syncs.
+const LCS_CELLS = 2e7;
+function keptByLcs(b, a) {
+  const n = b.length, m = a.length, W = m + 1, L = new Uint32Array((n + 1) * W);
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--)
+    L[i * W + j] = b[i] === a[j] ? L[(i + 1) * W + j + 1] + 1 : Math.max(L[(i + 1) * W + j], L[i * W + j + 1]);
+  const keep = new Array(n).fill(false); let i = 0, j = 0;
+  while (i < n && j < m) {
+    if (b[i] === a[j] && L[i * W + j] === L[(i + 1) * W + j + 1] + 1) { keep[i] = true; i++; j++; }
+    else if (L[(i + 1) * W + j] >= L[i * W + j + 1]) i++; else j++;
+  }
+  return keep;
+}
+function keptGreedy(b, a) {
+  const keep = new Array(b.length).fill(false); let j = 0;
+  b.forEach((w, i) => { let k = j; while (k < a.length && a[k] !== w) k++; if (k < a.length) { keep[i] = true; j = k + 1; } });
+  return keep;
+}
+export function keptWords(boardW, appW) {
+  return boardW.length * appW.length <= LCS_CELLS ? keptByLcs(boardW, appW) : keptGreedy(boardW, appW);
+}
 export function missingInOrder(boardW, appW) {
-  const miss = []; let j = 0;
-  for (const w of boardW) { let k = j; while (k < appW.length && appW[k] !== w) k++; if (k < appW.length) j = k + 1; else miss.push(w); }
-  return miss;
+  const keep = keptWords(boardW, appW);
+  return boardW.filter((w, i) => !keep[i]);
+}
+// the missing words as runs (each run: consecutive board words the app does not have there), for reports
+export function missingRuns(boardW, appW) {
+  const keep = keptWords(boardW, appW), runs = []; let cur = null;
+  boardW.forEach((w, i) => { if (keep[i]) cur = null; else { if (!cur) runs.push(cur = []); cur.push(w); } });
+  return runs;
 }
 
 // a board variant (samples/variants/<ID>.json) over the demo: JSON merge patch, items matched by id

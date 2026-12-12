@@ -3,6 +3,7 @@
 body{margin:0}
 .in{box-sizing:border-box;width:400px;height:200px;padding:16px;background:#f6f7f9;font:14px/20px Arial,Helvetica,sans-serif;color:#1d2330}
 .in h2{margin:0 0 8px;font-size:16px;line-height:22px}.in .bar{height:24px;width:220px;background:#3b6fd8;margin-top:12px}
+.dev{box-sizing:border-box;background:#eef3fb;font:14px/20px Arial,Helvetica,sans-serif;color:#1d2330;padding:12px}.dev .dv{font-size:18px;line-height:24px;font-weight:bold}.dev .ln{height:16px;background:#3b6fd8;margin-top:10px}
 .pal{position:fixed;inset:0;background:rgba(0,0,0,.2)}.pal input{margin:40px;width:300px}
 </style></head>
 <body><main id="main"></main>
@@ -13,8 +14,10 @@ const S = {
   X01: { one: '<h2>' + (item ? item.name : '?') + '</h2><div>Start 2027-03-01 · ' + (item ? item.progress : 0) + ' %</div><div class="bar"></div><button class="next" style="position:absolute;left:-9999px" onclick="show(\'X01\',\'two\')">Next</button>',
          two: '<h2>Pre-commissioning</h2><div>Start 2027-11-15 · 0 %</div><div class="bar"></div>' },
   X02: { one: '<h2 data-todo>Not built yet</h2>' },
+  X04: { one: '<div class="dv">Tablet list</div><div>Jacket fabrication</div><div class="ln"></div><button class="next" style="position:absolute;left:-9999px" onclick="show(\'X04\',\'two\')">Next</button>', two: '<div class="dv">Phone review</div><div>Pre-commissioning</div><div class="ln"></div>' },
 };
-function show(n, st) { document.getElementById('main').innerHTML = '<div class="in" data-screen="' + n + '">' + (S[n] && (S[n][st] || S[n].one) || '') + '</div>'; location.hash = '#/?r=' + n; }
+// X04 is a device screen: it fills the viewport (the check runs it at the frame's design size)
+function show(n, st) { document.getElementById('main').innerHTML = '<div class="' + (n === 'X04' ? 'dev" style="width:100vw;height:100vh' : 'in') + '" data-screen="' + n + '">' + (S[n] && (S[n][st] || S[n].one) || '') + '</div>'; location.hash = '#/?r=' + n; }
 addEventListener('keydown', e => {
   if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
     e.preventDefault();

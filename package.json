@@ -30,7 +30,9 @@
     "./canvas/board-diff-core": "./js/canvas/board-diff-core.js",
     "./canvas/states-core": "./js/canvas/states-core.js",
     "./canvas/board-diff": "./js/canvas/board-diff.js",
-    "./canvas/run": "./js/canvas/run.js"
+    "./canvas/run": "./js/canvas/run.js",
+    "./canvas/input-only": "./js/canvas/input-only.js",
+    "./canvas/scenes": "./js/canvas/scenes.js"
   },
   "scripts": {
     "test": "node js/tests/test-plg-manifest.mjs && node js/tests/test-plg-shared-runtime.mjs && node js/tests/test-cases-parity.mjs && node js/tests/test-access-feedback.mjs && node js/tests/test-canvas.mjs",
