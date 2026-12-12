@@ -1,0 +1,28 @@
+[
+ {
+  "id": "X01",
+  "pass": true,
+  "pct": 0.1,
+  "missing": 0,
+  "errors": []
+ },
+ {
+  "id": "X01:two",
+  "pass": true,
+  "pct": 0.2,
+  "missing": 0,
+  "errors": []
+ },
+ {
+  "id": "X02",
+  "pass": false,
+  "pct": 0.3,
+  "missing": 2,
+  "firstMissing": [
+   "Owner:",
+   "Planner"
+  ],
+  "errors": [],
+  "notBuilt": true
+ }
+]

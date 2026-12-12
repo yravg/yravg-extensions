@@ -1,3 +1,5 @@
 /target
 node_modules/
+.checkpoints/
+js/tests/fixtures/canvas/.out/
 .DS_Store

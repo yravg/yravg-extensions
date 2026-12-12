@@ -3,8 +3,11 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Shared extension runtime, package format (.solx), SDK, and the People & Access / Feedback inbox parts for yravg apps.",
+  "description": "Shared extension runtime, package format (.solx), SDK, the People & Access / Feedback inbox parts and the canvas board standard (Screen numbers, Command palette entries, board check) for yravg apps.",
   "license": "UNLICENSED",
+  "bin": {
+    "yravg-canvas-check": "js/canvas/check.mjs"
+  },
   "exports": {
     "./runtime": "./js/runtime/core.js",
     "./sdk": "./js/sdk/sol.js",
@@ -19,10 +22,21 @@
     "./ui/feedback-inbox": "./js/ui/feedback-inbox.js",
     "./ui/sign-in": "./js/ui/sign-in.js",
     "./ui/access-feedback.css": "./js/ui/access-feedback.css",
-    "./adapters/reference-access-feedback": "./js/adapters/reference-access-feedback.js"
+    "./adapters/reference-access-feedback": "./js/adapters/reference-access-feedback.js",
+    "./canvas/screens": "./js/canvas/screens.js",
+    "./canvas/link": "./js/canvas/link.js",
+    "./canvas/palette": "./js/canvas/palette.js",
+    "./canvas/wins": "./js/canvas/wins.js",
+    "./canvas/board-diff-core": "./js/canvas/board-diff-core.js",
+    "./canvas/states-core": "./js/canvas/states-core.js",
+    "./canvas/board-diff": "./js/canvas/board-diff.js",
+    "./canvas/run": "./js/canvas/run.js"
   },
   "scripts": {
-    "test": "node js/tests/test-plg-manifest.mjs && node js/tests/test-plg-shared-runtime.mjs && node js/tests/test-cases-parity.mjs && node js/tests/test-access-feedback.mjs"
+    "test": "node js/tests/test-plg-manifest.mjs && node js/tests/test-plg-shared-runtime.mjs && node js/tests/test-cases-parity.mjs && node js/tests/test-access-feedback.mjs && node js/tests/test-canvas.mjs",
+    "test:canvas-smoke": "node js/tests/smoke-canvas-check.mjs"
   },
-  "dependencies": { "fflate": "^0.8.3" }
+  "dependencies": {
+    "fflate": "^0.8.3"
+  }
 }

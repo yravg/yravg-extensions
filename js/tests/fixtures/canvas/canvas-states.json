@@ -1,0 +1,46 @@
+[
+  {
+    "board": "X01-demo-list.dc.html",
+    "hash": "cfbd46a8acc530c6",
+    "screen": "X01",
+    "features": [
+      "FX101"
+    ],
+    "states": [
+      {
+        "state": "one",
+        "entry": "Start page: Cmd/Ctrl+K, type X01, Enter.",
+        "data": "demo.json"
+      },
+      {
+        "state": "two",
+        "entry": "From one: click Next.",
+        "data": "demo.json"
+      }
+    ],
+    "controls": [],
+    "later": []
+  },
+  {
+    "board": "X02-demo-detail.dc.html",
+    "hash": "2849af639cd4d379",
+    "screen": "X02",
+    "features": [
+      "FX201"
+    ],
+    "states": [
+      {
+        "state": "one",
+        "entry": "Start page: Cmd/Ctrl+K, type X02, Enter.",
+        "data": "demo.json"
+      },
+      {
+        "state": "two",
+        "entry": "From one: click Owner.",
+        "data": "demo.json"
+      }
+    ],
+    "controls": [],
+    "later": []
+  }
+]

@@ -1,0 +1,26 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Fixture app</title><style>
+body{margin:0}
+.in{box-sizing:border-box;width:400px;height:200px;padding:16px;background:#f6f7f9;font:14px/20px Arial,Helvetica,sans-serif;color:#1d2330}
+.in h2{margin:0 0 8px;font-size:16px;line-height:22px}.in .bar{height:24px;width:220px;background:#3b6fd8;margin-top:12px}
+.pal{position:fixed;inset:0;background:rgba(0,0,0,.2)}.pal input{margin:40px;width:300px}
+</style></head>
+<body><main id="main"></main>
+<script>
+const P = JSON.parse(localStorage.getItem('fx.project') || 'null');
+const item = P && P.items && P.items[0];
+const S = {
+  X01: { one: '<h2>' + (item ? item.name : '?') + '</h2><div>Start 2027-03-01 · ' + (item ? item.progress : 0) + ' %</div><div class="bar"></div><button class="next" style="position:absolute;left:-9999px" onclick="show(\'X01\',\'two\')">Next</button>',
+         two: '<h2>Pre-commissioning</h2><div>Start 2027-11-15 · 0 %</div><div class="bar"></div>' },
+  X02: { one: '<h2 data-todo>Not built yet</h2>' },
+};
+function show(n, st) { document.getElementById('main').innerHTML = '<div class="in" data-screen="' + n + '">' + (S[n] && (S[n][st] || S[n].one) || '') + '</div>'; location.hash = '#/?r=' + n; }
+addEventListener('keydown', e => {
+  if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+    e.preventDefault();
+    const p = document.createElement('div'); p.className = 'pal'; p.innerHTML = '<input aria-label="Command palette">'; document.body.appendChild(p);
+    const i = p.querySelector('input'); i.focus();
+    i.addEventListener('keydown', ev => { if (ev.key === 'Enter') { const n = i.value.trim().toUpperCase(); p.remove(); show(n, 'one'); } });
+  }
+});
+</script></body></html>

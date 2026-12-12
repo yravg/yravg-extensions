@@ -1,0 +1,20 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>X01 Demo list</title><style>
+body{margin:0;padding:40px;font:13px Arial,Helvetica,sans-serif}
+.win{border:1px solid #8a93a6;width:400px;height:200px}
+.in{box-sizing:border-box;width:400px;height:200px;padding:16px;background:#f6f7f9;font:14px/20px Arial,Helvetica,sans-serif;color:#1d2330}
+.in h2{margin:0 0 8px;font-size:16px;line-height:22px}.in .bar{height:24px;width:220px;background:#3b6fd8;margin-top:12px}
+.note{color:#a33}
+</style></head>
+<body><div class="board" data-screen="X01">
+<h1>X01 · Demo list</h1>
+<p class="note">Reader note: not part of the app window.</p>
+<div class="win"><div class="in" data-screen="X01"><h2>Jacket fabrication</h2><div>Start 2027-03-01 · 40 %</div><div class="bar"></div></div></div>
+<ul class="states">
+ <li class="state" data-state="one">one: Entry: Start page: Cmd/Ctrl+K, type X01, Enter. · Data: demo.json</li>
+ <li class="state" data-state="two">two: Entry: From one: click Next. · Data: demo.json</li>
+</ul>
+<button data-state="one" onclick="document.querySelector('.in').innerHTML=window.S1">one</button>
+<button data-state="two" onclick="document.querySelector('.in').innerHTML=window.S2">two</button>
+<script>window.S1="<h2>Jacket fabrication</h2><div>Start 2027-03-01 · 40 %</div><div class=\"bar\"></div>";window.S2="<h2>Pre-commissioning</h2><div>Start 2027-11-15 · 0 %</div><div class=\"bar\"></div>";</script>
+</div></body></html>
