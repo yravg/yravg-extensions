@@ -1,0 +1,8 @@
+{
+ "note": "test lock",
+ "screens": {
+  "X01": "Demo list",
+  "X02": "Demo detail",
+  "X03": "Settings added after the canvas"
+ }
+}

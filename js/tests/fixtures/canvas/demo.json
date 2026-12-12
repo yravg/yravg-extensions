@@ -1,0 +1,11 @@
+{
+ "id": "demo",
+ "name": "Demo",
+ "items": [
+  {
+   "id": "a",
+   "name": "Jacket fabrication",
+   "progress": 40
+  }
+ ]
+}

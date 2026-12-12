@@ -1,0 +1,210 @@
+// The canvas board standard's shared code (js/canvas): Screen numbers and the lock check, the r= link, Command
+// palette entries, Floating windows, the board diff's pure parts, the state verdicts, the cases file, and the check
+// CLI on an earlier board-diff run (no browser). Run: node js/tests/test-canvas.mjs
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import * as S from '../canvas/screens.js';
+import * as L from '../canvas/link.js';
+import * as P from '../canvas/palette.js';
+import * as W from '../canvas/wins.js';
+import * as D from '../canvas/board-diff-core.js';
+import * as V from '../canvas/states-core.js';
+import { boardList, boardUrl } from '../canvas/board-diff.js';
+import { boardHash, parseArgs } from '../canvas/cli.js';
+import { run } from '../canvas/run.js';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url)), FX = path.join(HERE, 'fixtures/canvas');
+let pass = 0, failed = 0;
+const t = async (name, fn) => { try { await fn(); pass++; console.log('ok   ' + name); } catch (e) { failed++; console.log('FAIL ' + name + '\n     ' + e.message); } };
+
+const REG = [
+  { n: 'F01', en: 'Timeline', id: 'Garis waktu', kw: 'timeline swimlane', open: { view: 'timeline' } },
+  { n: 'F08', en: 'Grid tab', id: 'Tab Grid', kw: 'grid spreadsheet', open: { view: 'grid' } },
+  { n: 'U04', name: 'Keyboard shortcuts', names: { id: 'Pintasan keyboard' }, kw: 'keys', open: { app: 'shortcuts' } },
+];
+
+await t('normNumber: every spelling people type', () => {
+  assert.equal(S.normNumber('f8'), 'F08'); assert.equal(S.normNumber(' U 4 '), 'U04'); assert.equal(S.normNumber('C123'), 'C123');
+  assert.equal(S.normNumber('grid'), ''); assert.equal(S.normNumber('8'), ''); assert.equal(S.normNumber(null), '');
+});
+await t('exactNumber / byNumber: registered numbers only', () => {
+  assert.equal(S.exactNumber(REG, 'f8').n, 'F08'); assert.equal(S.exactNumber(REG, 'F99'), null); assert.equal(S.byNumber(REG, 'u04').n, 'U04');
+});
+await t('nameOf: en / name, a language from names or the Milestonium-style field', () => {
+  assert.equal(S.nameOf(REG[1], 'id'), 'Tab Grid'); assert.equal(S.nameOf(REG[2], 'id'), 'Pintasan keyboard');
+  assert.equal(S.nameOf(REG[2], 'en'), 'Keyboard shortcuts'); assert.equal(S.nameOf(REG[0], 'fr'), 'Timeline');
+});
+await t('searchText: number spellings, both names, keywords', () => {
+  const s = S.searchText(REG[1], 'id');
+  for (const w of ['f08', 'f8', ' 8 ', 'grid tab', 'tab grid', 'spreadsheet']) assert.ok(s.includes(w), w);
+});
+await t('checkLock: a clean registry passes; lock file or its map', () => {
+  const lock = S.lockFrom(REG);
+  assert.deepEqual(S.checkLock(REG, lock, { contiguous: false }), []);
+  assert.deepEqual(S.checkLock(REG, lock.screens, { contiguous: false }), []);
+});
+await t('checkLock: removed, renamed, unlocked, gaps', () => {
+  const lock = { F01: 'Timeline', F02: 'Gantt', F08: 'Grid', U04: 'Keyboard shortcuts' };
+  const e = S.checkLock(REG.concat({ n: 'H01', en: 'Chat' }), lock);
+  assert.deepEqual(e, ['F02 was removed (a locked number stays)', 'F08 was renamed (lock: Grid)', 'H01 is not in the lock file', 'F series has a gap at F02', 'U series has a gap at U01']);
+});
+await t('checkLock: canvas boards need their screen and title; others say after: true', () => {
+  const reg = [{ n: 'F01', en: 'Timeline' }, { n: 'F02', en: 'Later', after: true }, { n: 'F03', en: 'Odd' }];
+  const e = S.checkLock(reg, S.lockFrom(reg), { canvas: [{ screen: 'F01', title: 'Timeline' }, { screen: 'F04' }] });
+  assert.deepEqual(e, ['F04 is a canvas board with no screen', 'F03 is not on the canvas: mark it after: true']);
+});
+await t('nextFree / lockFrom: numbers are never reused, old lock entries stay', () => {
+  assert.equal(S.nextFree(REG, 'f', { F09: 'retired?' }), 'F10');
+  assert.equal(S.nextFree([], 'C'), 'C01');
+  const l = S.lockFrom([{ n: 'F01', en: 'New name' }], { screens: { F01: 'Old', F02: 'Two' } });
+  assert.deepEqual(l.screens, { F01: 'Old', F02: 'Two' });
+});
+await t('cases/screens-cases.json is current (Rust crates/yravg-screens-core must match it)', () => {
+  const f = new URL('../../cases/screens-cases.json', import.meta.url);
+  const before = fs.readFileSync(f, 'utf8');
+  execFileSync(process.execPath, [new URL('./gen-screens-cases.mjs', import.meta.url).pathname], { stdio: 'pipe' });
+  assert.equal(fs.readFileSync(f, 'utf8'), before, 'stale: regenerate with node js/tests/gen-screens-cases.mjs and commit');
+});
+
+await t('r= link: read and written without losing other params', () => {
+  assert.equal(L.rOf('#/p/x?sel=a1&r=F08'), 'F08'); assert.equal(L.rOf('#/home'), '');
+  assert.equal(L.withR('#/p/x?sel=a1', 'F15'), '#/p/x?sel=a1&r=F15');
+  assert.equal(L.withR('#/p/x?r=F08&sel=a1', 'F15'), '#/p/x?r=F15&sel=a1');
+  assert.equal(L.withR('#/p/x?r=F08', ''), '#/p/x');
+});
+
+await t('palette entries: one per screen, label "<n> · <name>", keywords, Favourite flag', () => {
+  const e = P.paletteEntries(REG, { lang: 'id', favs: ['F08'] });
+  assert.equal(e.length, 3);
+  assert.deepEqual({ ...e[1], keywords: undefined }, { id: 'scr:F08', kind: 'screen', n: 'F08', label: 'F08 · Tab Grid', keywords: undefined, fav: true });
+  assert.ok(e[1].keywords.includes('f8'));
+});
+await t('palette: a typed number leads, words rank prefix > word start > anywhere', () => {
+  const e = P.paletteEntries(REG);
+  assert.equal(P.exactId(REG, 'f8'), 'scr:F08');
+  assert.equal(P.rankPalette(e, 'f8', [], P.rankEntries, P.exactId(REG, 'f8'))[0].id, 'scr:F08');
+  assert.deepEqual(P.rankEntries(e, 'grid').map(x => x.id), ['scr:F08']);
+  assert.equal(P.rankEntries(e, 'nope').length, 0);
+  assert.equal(P.rankEntries(e, '').length, 3);
+  const r = P.rankEntries([{ id: 'a', label: 'Quick export' }, { id: 'b', label: 'Re-export' }, { id: 'c', label: 'Export' }], 'export');
+  assert.deepEqual(r.map(x => x.id), ['c', 'a', 'b']);
+  assert.deepEqual(P.rankEntries([{ id: 'x', label: 'Café view' }], 'cafe').map(x => x.id), ['x']);
+});
+await t("palette groups: exact, recent, Favourites, screens, then the app's own kinds", () => {
+  const e = P.paletteEntries(REG, { favs: ['U04'] }).concat({ id: 'cmd:x', kind: 'command', label: 'X' }, { id: 'z', kind: 'custom', label: 'Z' });
+  assert.deepEqual(P.groupPalette(e, []).map(g => g[0]), ['favourite', 'screen', 'command', 'custom']);
+  assert.deepEqual(P.groupPalette(e, ['scr:F01'], 'scr:F08').map(g => g[0]), ['exact', 'recent', 'favourite', 'command', 'custom']);
+  assert.deepEqual(P.pushRecent(['a', 'b'], 'b'), ['b', 'a']);
+});
+
+const VIEW = { w: 1440, h: 900 };
+await t('wins: open, front, reopen, phone width maximised', () => {
+  let s = W.openWin(W.empty(), 'F15', VIEW); s = W.openWin(s, 'F06', VIEW);
+  assert.equal(W.frontOf(s), 'F06'); s = W.openWin(s, 'F15', VIEW); assert.equal(W.frontOf(s), 'F15');
+  assert.equal(W.openWin(W.empty(), 'F15', { w: 390, h: 844 }).wins.F15.mode, 'max');
+});
+await t('wins: minimise / restore, maximise, dock, close, Favourite star, clamp, layers', () => {
+  let s = W.openWin(W.empty(), 'F15', VIEW); s = W.openWin(s, 'F06', VIEW); s = W.toggleMax(s, 'F06'); s = W.minimise(s, 'F06');
+  assert.equal(W.frontOf(s), 'F15'); s = W.restore(s, 'F06'); assert.equal(s.wins.F06.mode, 'max');
+  s = W.toggleDock(s, 'F15'); assert.equal(s.wins.F15.mode, 'dock'); s = W.toggleDock(s, 'F15'); assert.equal(s.wins.F15.mode, 'float');
+  s = W.toggleFav(s, 'F15'); assert.ok(W.isFav(s, 'F15')); s = W.toggleFav(s, 'F15'); assert.ok(!W.isFav(s, 'F15'));
+  s = W.moveWin(s, 'F15', 5000, -300, VIEW); assert.ok(s.wins.F15.x <= VIEW.w - 120 && s.wins.F15.y >= 8);
+  s = W.resizeWin(s, 'F15', 10, 10, VIEW); assert.equal(s.wins.F15.w, W.MIN_W);
+  assert.ok(Object.keys(s.wins).every(n => W.layerOf(s, n) < 50));
+  s = W.closeWin(s, 'F15'); s = W.closeWin(s, 'F06'); assert.equal(W.frontOf(s), null);
+});
+
+await t('board diff core: words in order, variants over the demo', () => {
+  assert.deepEqual(D.words(' Jacket fabrication\n 40%\xa0 '), ['Jacket', 'fabrication', '40%']);
+  assert.deepEqual(D.missingInOrder(['a', 'b', 'c'], ['x', 'a', 'y', 'b', 'c']), []);
+  assert.deepEqual(D.missingInOrder(['a', 'b', 'c'], ['b', 'a']), ['b', 'c']);
+  const p = { name: 'A', items: [{ id: 'j', progress: 40, notes: 'n' }, { id: 'x' }] };
+  const show = D.applyVariant(p, { items: { j: { progress: 38, notes: null }, x: null, k: { name: 'New' } }, project: { name: 'B' }, show: { c: 9 } });
+  assert.deepEqual(p, { name: 'B', items: [{ id: 'j', progress: 38 }, { id: 'k', name: 'New' }] });
+  assert.deepEqual(show, { c: 9 });
+});
+await t('board list and board URLs: manifest boards, or <ID>-*.dc.html in the folder; served or file://', () => {
+  const m = JSON.parse(fs.readFileSync(path.join(FX, 'canvas-states.json'), 'utf8'));
+  assert.deepEqual(boardList(path.join(FX, 'boards'), m, ['X01']), [{ id: 'X01', file: 'X01-demo-list.dc.html', states: ['one', 'two'] }]);
+  assert.deepEqual(boardList(path.join(FX, 'boards'), null).map(b => b.id), ['X01', 'X02']);
+  assert.equal(boardUrl('http://h/', FX, path.join(FX, 'boards'), 'X01-a.dc.html'), 'http://h/boards/X01-a.dc.html');
+  assert.match(boardUrl('http://h/', path.join(FX, 'boards'), FX, 'X01-a.dc.html'), /^file:\/\//);
+  assert.equal(boardUrl('http://h/', FX, FX, 'a.html', 'http://b/c'), 'http://b/c/a.html');
+});
+await t('board hash = lint_boards.mjs hash (sha256, 16 hex)', () => {
+  const m = JSON.parse(fs.readFileSync(path.join(FX, 'canvas-states.json'), 'utf8'));
+  for (const b of m) assert.equal(boardHash(fs.readFileSync(path.join(FX, 'boards', b.board), 'utf8')), b.hash, b.board);
+});
+await t('verdicts: state 1 from the diff, later states need a scene, changed or missing boards fail, Not built yet fails', () => {
+  const man = [
+    { board: 'F04.html', hash: 'a', screen: 'F04', states: [{ state: 'one' }, { state: 'two' }, { state: 'three' }] },
+    { board: 'F05.html', hash: 'b', screen: 'F05', states: [{ state: 'one' }] },
+    { board: 'F06.html', hash: 'c', screen: 'F06', states: [{ state: 'one' }] },
+    { board: 'F07.html', hash: 'd', screen: 'F07', states: [{ state: 'one' }] },
+    { board: 'F08.html', hash: 'e', screen: 'F08', states: [{ state: 'one' }] },
+    { board: 'F09.html', hash: 'f', screen: 'F09', states: [{ state: 'one' }] },
+  ];
+  const hashes = { 'F04.html': 'a', 'F05.html': 'b', 'F06.html': 'x', 'F07.html': null, 'F08.html': 'e', 'F09.html': 'f' };
+  const diff = [{ id: 'F04', pass: true, pct: 0.4 }, { id: 'F04:two', pass: true, pct: 0.2 }, { id: 'F05', pass: false, pct: 12.5, missing: 3, firstMissing: ['Lag'], errors: ['boom'] }, { id: 'F08', pass: false, notBuilt: true, pct: 0 }, { id: 'F09', pass: false, extraLater: 2, pct: 0 }];
+  const v = V.verdicts(man, hashes, diff, { F04: ['two'] }), at = (n, s) => v.find(x => x.screen === n && x.state === s);
+  assert.equal(at('F04', 'one').verdict, 'PASS'); assert.equal(at('F04', 'two').verdict, 'PASS');
+  assert.match(at('F04', 'three').reason, /no scene drives/);
+  assert.match(at('F05', 'one').reason, /12\.5% pixels differ, 3 words missing \(Lag\), 1 page errors/);
+  assert.match(at('F06', 'one').reason, /board changed/); assert.match(at('F07', 'one').reason, /not found/);
+  assert.match(at('F08', 'one').reason, /Not built yet/);
+  assert.match(at('F09', 'one').reason, /2 more data-later controls/);
+  assert.deepEqual(V.summary(v), { boards: 6, states: 8, pass: 2, fail: 6 });
+});
+await t('manifest problems: shape of lint_boards.mjs --manifest output', () => {
+  assert.deepEqual(V.manifestProblems([{ board: 'a', hash: 'h', screen: 'F01', states: [{ state: 's' }] }]), []);
+  assert.equal(V.manifestProblems({}).length, 1);
+  assert.deepEqual(V.manifestProblems([{ board: 'a', hash: 'h', screen: 'X1', states: [] }, { board: 'b', screen: 'F01', states: [{}] }, { board: 'c', hash: 'h', screen: 'F01', states: [{ state: 's' }] }, { board: 'd', hash: 'h', screen: 'F01', states: [{ state: 's' }] }]),
+    ['a: screen X1 is not a Screen number', 'a: no states', 'b: no hash', 'b: a state without a name', 'c: screen F01 is on two boards', 'd: screen F01 is on two boards']);
+  assert.ok(V.NOT_BUILT.test('Feature: Not built yet.')); assert.ok(!V.NOT_BUILT.test('Not built'));
+});
+await t('flags: positional URL, value flags, boolean flags', () => {
+  const a = parseArgs(['http://x/', '--only', 'F04,F19', '--board-only', '--tol', '30']);
+  assert.equal(a.url, 'http://x/'); assert.deepEqual(a.flags, { only: 'F04,F19', 'board-only': true, tol: '30' });
+});
+await t('check CLI on an earlier run (--diff, no browser): lock + one line per state, exit 1 on a FAIL', async () => {
+  const lines = [];
+  const code = await run(['--root', FX, '--diff', 'results.json'], 'check', l => lines.push(l));
+  assert.equal(code, 1);
+  assert.deepEqual(lines, [
+    'lock: 3 screens, PASS',
+    'PASS X01 one  0.1% pixels', 'PASS X01 two  0.2% pixels',
+    'FAIL X02 one  app shows "Not built yet" (or a [data-todo] stand-in)', "FAIL X02 two  no scene drives this state's Entry path yet",
+    'canvas-states: 2 boards, 4 states, 2 PASS, 2 FAIL',
+  ]);
+  const only = [];
+  assert.equal(await run(['--root', FX, '--diff', 'results.json', '--only', 'X01'], 'check', l => only.push(l)), 0);
+  assert.equal(only.at(-1), 'canvas-states: 1 boards, 2 states, 2 PASS, 0 FAIL');
+});
+await t('check CLI as a process: bin entry runs, --help, usage without a URL', () => {
+  const out = execFileSync(process.execPath, [path.join(HERE, '../canvas/check.mjs'), '--help'], { encoding: 'utf8' });
+  assert.match(out, /yravg-canvas-check <app-url>/);
+  let code = 0; try { execFileSync(process.execPath, [path.join(HERE, '../canvas/check.mjs')], { cwd: FX, stdio: 'pipe' }); } catch (e) { code = e.status; }
+  assert.equal(code, 2);
+  const pkg = JSON.parse(fs.readFileSync(new URL('../../package.json', import.meta.url), 'utf8'));
+  assert.equal(pkg.bin['yravg-canvas-check'], 'js/canvas/check.mjs');
+});
+await t('states-check CLI (Milestonium flags --diff, --json) exits 0 and writes the JSON', async () => {
+  const lines = [], out = path.join(FX, '.out/states.json');
+  fs.mkdirSync(path.dirname(out), { recursive: true });
+  assert.equal(await run(['--root', FX, '--diff', 'results.json', '--json', '.out/states.json'], 'states', l => lines.push(l)), 0);
+  assert.equal(JSON.parse(fs.readFileSync(out, 'utf8')).summary.pass, 2);
+  assert.ok(!lines.some(l => l.startsWith('lock:')), 'states-check does not run the lock check');
+});
+await t('lock failure fails the check even when every state passes', async () => {
+  const dir = path.join(FX, '.out/badlock'); fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, 'lock.json'), JSON.stringify({ screens: { X01: 'Demo list', X02: 'Demo detail', X03: 'Settings added after the canvas', X04: 'Retired' } }));
+  const lines = [];
+  const code = await run(['--root', FX, '--diff', 'results.json', '--only', 'X01', '--lock', '.out/badlock/lock.json'], 'check', l => lines.push(l));
+  assert.equal(code, 1); assert.ok(lines.includes('FAIL lock  X04 was removed (a locked number stays)'));
+});
+
+console.log(failed ? failed + ' failed, ' + pass + ' passed' : 'canvas: ' + pass + ' pass');
+process.exit(failed ? 1 : 0);

@@ -1,0 +1,507 @@
+{
+ "normNumber": [
+  {
+   "in": "F08",
+   "out": "F08"
+  },
+  {
+   "in": "f8",
+   "out": "F08"
+  },
+  {
+   "in": " f08 ",
+   "out": "F08"
+  },
+  {
+   "in": "u4",
+   "out": "U04"
+  },
+  {
+   "in": "U 4",
+   "out": "U04"
+  },
+  {
+   "in": "F008",
+   "out": "F08"
+  },
+  {
+   "in": "C123",
+   "out": "C123"
+  },
+  {
+   "in": "c1234",
+   "out": ""
+  },
+  {
+   "in": "F",
+   "out": ""
+  },
+  {
+   "in": "8",
+   "out": ""
+  },
+  {
+   "in": "grid",
+   "out": ""
+  },
+  {
+   "in": "FF08",
+   "out": ""
+  },
+  {
+   "in": "F0",
+   "out": "F00"
+  },
+  {
+   "in": "F100",
+   "out": "F100"
+  },
+  {
+   "in": "",
+   "out": ""
+  },
+  {
+   "in": "h07",
+   "out": "H07"
+  },
+  {
+   "in": "F-08",
+   "out": ""
+  },
+  {
+   "in": "é8",
+   "out": ""
+  }
+ ],
+ "checkLock": [
+  {
+   "in": {
+    "screens": [
+     {
+      "n": "F01",
+      "name": "Timeline"
+     },
+     {
+      "n": "F02",
+      "name": "Gantt"
+     },
+     {
+      "n": "H01",
+      "name": "Chat"
+     },
+     {
+      "n": "U01",
+      "name": "Shell"
+     }
+    ],
+    "lock": {
+     "F01": "Timeline",
+     "F02": "Gantt",
+     "H01": "Chat",
+     "U01": "Shell"
+    },
+    "canvas": null,
+    "contiguous": true
+   },
+   "out": []
+  },
+  {
+   "in": {
+    "screens": [
+     {
+      "n": "F01",
+      "name": "Timeline"
+     },
+     {
+      "n": "F02",
+      "name": "Gantt"
+     },
+     {
+      "n": "H01",
+      "name": "Chat"
+     },
+     {
+      "n": "U01",
+      "name": "Shell"
+     }
+    ],
+    "lock": {
+     "F01": "Timeline",
+     "F02": "Gantt",
+     "H01": "Chat",
+     "U01": "Shell",
+     "F03": "Calendar"
+    },
+    "canvas": null,
+    "contiguous": true
+   },
+   "out": [
+    "F03 was removed (a locked number stays)"
+   ]
+  },
+  {
+   "in": {
+    "screens": [
+     {
+      "n": "F01",
+      "name": "Timeline"
+     },
+     {
+      "n": "F02",
+      "name": "Gantt"
+     },
+     {
+      "n": "H01",
+      "name": "Chat"
+     },
+     {
+      "n": "U01",
+      "name": "Shell"
+     }
+    ],
+    "lock": {
+     "F01": "Timeline",
+     "F02": "Gantt view",
+     "H01": "Chat",
+     "U01": "Shell"
+    },
+    "canvas": null,
+    "contiguous": true
+   },
+   "out": [
+    "F02 was renamed (lock: Gantt view)"
+   ]
+  },
+  {
+   "in": {
+    "screens": [
+     {
+      "n": "F01",
+      "name": "Timeline"
+     },
+     {
+      "n": "F02",
+      "name": "Gantt"
+     },
+     {
+      "n": "H01",
+      "name": "Chat"
+     },
+     {
+      "n": "U01",
+      "name": "Shell"
+     },
+     {
+      "n": "F03",
+      "name": "Calendar"
+     }
+    ],
+    "lock": {
+     "F01": "Timeline",
+     "F02": "Gantt",
+     "H01": "Chat",
+     "U01": "Shell"
+    },
+    "canvas": null,
+    "contiguous": true
+   },
+   "out": [
+    "F03 is not in the lock file"
+   ]
+  },
+  {
+   "in": {
+    "screens": [
+     {
+      "n": "F01",
+      "name": "Timeline"
+     },
+     {
+      "n": "F02",
+      "name": "Gantt"
+     },
+     {
+      "n": "H01",
+      "name": "Chat"
+     },
+     {
+      "n": "U01",
+      "name": "Shell"
+     },
+     {
+      "n": "F05",
+      "name": "Later"
+     }
+    ],
+    "lock": {
+     "F01": "Timeline",
+     "F02": "Gantt",
+     "H01": "Chat",
+     "U01": "Shell",
+     "F05": "Later"
+    },
+    "canvas": null,
+    "contiguous": true
+   },
+   "out": [
+    "F series has a gap at F03"
+   ]
+  },
+  {
+   "in": {
+    "screens": [
+     {
+      "n": "F01",
+      "name": "Timeline"
+     },
+     {
+      "n": "F02",
+      "name": "Gantt"
+     },
+     {
+      "n": "H01",
+      "name": "Chat"
+     },
+     {
+      "n": "U01",
+      "name": "Shell"
+     },
+     {
+      "n": "F05",
+      "name": "Later"
+     }
+    ],
+    "lock": {
+     "F01": "Timeline",
+     "F02": "Gantt",
+     "H01": "Chat",
+     "U01": "Shell",
+     "F05": "Later"
+    },
+    "canvas": null,
+    "contiguous": false
+   },
+   "out": []
+  },
+  {
+   "in": {
+    "screens": [
+     {
+      "n": "F01",
+      "name": "A"
+     },
+     {
+      "n": "F01",
+      "name": "B"
+     },
+     {
+      "n": "f2",
+      "name": "C"
+     },
+     {
+      "n": "F03",
+      "name": ""
+     }
+    ],
+    "lock": {
+     "F01": "A"
+    },
+    "canvas": null,
+    "contiguous": true
+   },
+   "out": [
+    "duplicate F01",
+    "bad number f2",
+    "F03 has no name",
+    "F03 is not in the lock file",
+    "F series has a gap at F02"
+   ]
+  },
+  {
+   "in": {
+    "screens": [
+     {
+      "n": "F01",
+      "name": "Timeline"
+     },
+     {
+      "n": "F02",
+      "name": "Gantt"
+     },
+     {
+      "n": "H01",
+      "name": "Chat"
+     },
+     {
+      "n": "U01",
+      "name": "Shell"
+     }
+    ],
+    "lock": {
+     "F01": "Timeline",
+     "F02": "Gantt",
+     "H01": "Chat",
+     "U01": "Shell"
+    },
+    "canvas": [
+     {
+      "screen": "F01",
+      "title": "Timeline"
+     },
+     {
+      "screen": "F02",
+      "title": "Gantt chart"
+     },
+     {
+      "screen": "H01"
+     },
+     {
+      "screen": "U01"
+     },
+     {
+      "screen": "R01"
+     }
+    ],
+    "contiguous": true
+   },
+   "out": [
+    "F02 name differs from its board (board: Gantt chart)",
+    "R01 is a canvas board with no screen"
+   ]
+  },
+  {
+   "in": {
+    "screens": [
+     {
+      "n": "F01",
+      "name": "Timeline"
+     },
+     {
+      "n": "F02",
+      "name": "Gantt"
+     },
+     {
+      "n": "H01",
+      "name": "Chat"
+     },
+     {
+      "n": "U01",
+      "name": "Shell"
+     },
+     {
+      "n": "F03",
+      "name": "Added",
+      "after": true
+     }
+    ],
+    "lock": {
+     "F01": "Timeline",
+     "F02": "Gantt",
+     "H01": "Chat",
+     "U01": "Shell",
+     "F03": "Added"
+    },
+    "canvas": [
+     {
+      "screen": "F01"
+     },
+     {
+      "screen": "F02"
+     },
+     {
+      "screen": "H01"
+     }
+    ],
+    "contiguous": true
+   },
+   "out": [
+    "U01 is not on the canvas: mark it after: true"
+   ]
+  },
+  {
+   "in": {
+    "screens": [
+     {
+      "n": "F01",
+      "name": "A",
+      "after": true
+     },
+     {
+      "n": "C123",
+      "name": "Clause"
+     }
+    ],
+    "lock": {
+     "F01": "A",
+     "C123": "Clause"
+    },
+    "canvas": [
+     {
+      "screen": "F01"
+     }
+    ],
+    "contiguous": false
+   },
+   "out": [
+    "C123 is not on the canvas: mark it after: true"
+   ]
+  }
+ ],
+ "nextFree": [
+  {
+   "in": {
+    "numbers": [
+     "F01",
+     "F02",
+     "H01"
+    ],
+    "letter": "F",
+    "lock": []
+   },
+   "out": "F03"
+  },
+  {
+   "in": {
+    "numbers": [
+     "F01"
+    ],
+    "letter": "f",
+    "lock": [
+     "F01",
+     "F07"
+    ]
+   },
+   "out": "F08"
+  },
+  {
+   "in": {
+    "numbers": [],
+    "letter": "C",
+    "lock": []
+   },
+   "out": "C01"
+  },
+  {
+   "in": {
+    "numbers": [
+     "C99"
+    ],
+    "letter": "C",
+    "lock": []
+   },
+   "out": "C100"
+  },
+  {
+   "in": {
+    "numbers": [
+     "U12",
+     "bad",
+     "U3"
+    ],
+    "letter": "U",
+    "lock": []
+   },
+   "out": "U13"
+  }
+ ]
+}
