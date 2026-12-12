@@ -63,14 +63,25 @@ Screen, Screen number, Floating window, Favourite star, Command palette, Navigat
   optional **variant per board** (`variants/<ID>.json`: `{ items: { <id>: merge patch | null | new }, project: merge
   patch, show: {...} }`, applied by `applyVariant`). The board's numbers come from these files, never typed by hand.
 - **Scenes** (`scenes/<ID>.mjs`): `export default async (page, h) => ...` drives the app from the start page into the
-  board's state (`h.palette(n)`, `h.state`, `h.project`, `h.show`); `export const states = ['state-2', ...]` lists the
-  later states it drives. Without a scene the check opens the Screen by the Command palette.
+  state `h.state` (the first state too; also `h.palette(n)`, `h.project`, `h.show`); `export const states =
+  ['state-2', ...]` lists the later states it drives. A default export carrying `.states` (an object keyed by state, as
+  Milestonium's `scenes/_lib.mjs` `defineScene` makes) drives exactly those states.
+- **Scenes get an input-only page** (`js/canvas/input-only.js`): keyboard, mouse, locators (`locator`, `getByRole`,
+  `getByText`, `getByLabel` ... with click, fill, press, focus, setInputFiles, waitFor, count ...), waits (`wait`,
+  `waitFor`, `waitForTimeout`, `waitForSelector`), `reload` and `palette`. No `goto`, `evaluate`, storage or init
+  scripts: a scene file whose code (comments aside) uses `goto(`, `evaluate(`, `$eval(`, `addInitScript`,
+  `localStorage`, `sessionStorage`, `_frame`, `prototype` or `globalThis` is refused before it runs ("scene uses goto:
+  scenes get an input-only page ..."), and a scene that sends no input fails. A library that wraps the page again
+  (Milestonium's `defineScene`) works on it.
+- **A state no scene drives is FAIL "no scene drives this state"**, the first state included; it is never measured
+  by just opening the Screen from the Command palette.
 
 ## 5. "Verbatim" is a pass rule
 
 A board state PASSES only when **all** hold (checked by `yravg-canvas-check`):
 
-1. **Reached by clicks** from the start page (Command palette or the scene's Entry path; no URL shortcut).
+1. **Reached by input** from the start page: the board's scene drives the state's Entry path through the input-only
+   page, with at least one input event (no URL shortcut, no script, no storage).
 2. **Same text in the same order**: every word in the board's window appears in the app in that order (reader marks
    `.note, .newtag, .parttag, .latertag` excluded).
 3. **Pixels**: at most **1 %** of pixels differ (a channel differs by more than 24) between the board's window and the
@@ -78,7 +89,11 @@ A board state PASSES only when **all** hold (checked by `yravg-canvas-check`):
 4. **Built**: no "Not built yet" text and no `[data-todo]` stand-in; no more `data-later` controls than the board.
 5. **0 page errors**, and the board is unchanged since the manifest.
 
-A later state with no scene driving it is FAIL, never PASS. The lock check must also pass.
+A state with no scene driving it (the first state too) is FAIL, never PASS. The lock check must also pass.
+
+On the board side each state is measured from its own unit: the state's switch button `button[data-state]` is
+clicked, every `[data-view]` unit but `[data-view="<state>"]` is hidden, and the window (`.win`, `.rwin`) inside the
+shown unit is captured.
 
 ## 6. The one command
 
@@ -104,7 +119,12 @@ Flags (`--k v` or `--k=v`; `--help` and `--board-only` take no value):
 | `--boards-url <url>` | load the boards from this server instead of from disk |
 
 **Boards load from disk** (`file://<boards>/<file>`), so the app URL only has to serve the app. Use `--boards-url` (or
-config `boardsUrl`) when a board needs a server (it fetches root-relative `/assets`).
+config `boardsUrl`) when a board needs a server: it fetches root-relative `/assets`, or **it needs the canvas runtime**.
+Interactive boards load the canvas runtime as `./support.js` (the artifact type's `dc-runtime.js`), which is not in
+git; from `file://` that load fails and some windows lay out wrong or collapse (Milestonium H02: the wizard sheet
+collapses, so every state of that board fails). Such boards only lay out right through `--boards-url`, from a small
+server that serves the boards folder and answers `support.js` with the runtime (Milestonium: `tools/board-server.mjs`,
+runtime from `DC_RUNTIME`, `.checkpoints/dc-runtime.js` or `~/.cache/milestonium/dc-runtime.js`).
 
 **Exit codes**: `check.mjs` (the gate) exits **0** when every state passes and the lock check passes, **1** when anything
 fails (a state, the lock check, a bad manifest, or nothing left to check because every state is skipped), **2** when a
