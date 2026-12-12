@@ -4,13 +4,17 @@
 
 ```
 Repo github.com/yravg/yravg-extensions (private), branch main. Read AGENTS.md, then docs/ARCHITECTURE.md (cards) and this file.
+Canvas board standard (EXT-011) is done: docs/standards/canvas-boards.md, shared code js/canvas/, Rust twin
+crates/yravg-screens-core, adopters docs/standards/adopters.md. Milestonium switches to it next (EXT-012, Milestonium
+worker); Spekin adopts after (EXT-013, steps in adopters.md).
 People & Access / Feedback inbox (EXT-007/008) are done: adopting apps read docs/adopt-access-and-feedback.md;
 Solvarium's adoption is EXT-009 (another agent).
-Next step: card EXT-002 (split js/package/manifest.js into neutral rules + per-app tables; port the neutral check to Rust,
-JS answers in cases/, Rust must match). Source of the original code: ../yravgSolvarium app/src/plugins/ (PLG cards,
+Next step here: card EXT-002 (split js/package/manifest.js into neutral rules + per-app tables; port the neutral check to
+Rust, JS answers in cases/, Rust must match). Source of the original code: Solvarium app/src/plugins/ (PLG cards,
 docs/handoff/extensions-community.md there).
 Checks that must pass: npm ci && npm test; cargo fmt --all --check; cargo clippy --release --all-targets -- -D warnings;
-cargo test --release; cargo build --release --target wasm32-unknown-unknown -p yravg-ext-core. Update this file, push.
+cargo test --release; cargo build --release --target wasm32-unknown-unknown -p yravg-ext-core -p yravg-screens-core;
+PLAYWRIGHT_MODULE=<path to playwright/index.mjs> npm run test:canvas-smoke. Update this file, push.
 ```
 
 ## Status
@@ -23,8 +27,21 @@ cargo test --release; cargo build --release --target wasm32-unknown-unknown -p y
 | EXT-008 Feedback inbox shared (`yravg-feedback-core`, `js/feedback`, `js/ui/feedback-inbox.js`) | done 09-Dec-2026 | cargo test: inbox 3 + parity 1 (34 cases); cases file current (99 cases total) |
 | EXT-009 Solvarium adopts EXT-007/008 | next (another agent) | steps 1-10 in docs/adopt-access-and-feedback.md |
 | EXT-010 Clausarium adopts EXT-007/008 | open | Clausarium unchanged in this work (docs only) |
+| EXT-011 Canvas board standard (`docs/standards/canvas-boards.md`, `js/canvas/`, `crates/yravg-screens-core`, adopters list) | done 12-Dec-2026 | PR link and merge SHA in the Notes below; npm test: canvas 25 pass; cargo: screens parity 33 cases; smoke in Chromium: X01 2 states PASS at 0.00 % pixels, X02 FAIL "Not built yet" as meant; shared lock check on Milestonium's own registry + v2 manifest: `lock: 75 screens, PASS` |
+| EXT-012 Milestonium switches to the shared canvas tools | next (Milestonium worker) | config and notes in `docs/standards/adopters.md` §1 |
+| EXT-013 Spekin adopts the canvas board standard | open | steps 1-7 in `docs/standards/adopters.md` §2 |
 
 ## Notes
+
+- EXT-011 (12-Dec-2026): taken from Milestonium `yravg/fw-verbatim` (`app/src/workspace/screens.js`, `wins.js`,
+  `open.js`, `app/src/lib/palette.js`, `tools/board-diff*.mjs`, `tools/canvas-states-*.mjs`); Milestonium unchanged.
+  Changes on the way: settings moved to `canvas-check.config.mjs` (no app storage keys here); boards come from the
+  manifest's folder; later states are measured when a scene exports `states` (board side clicks `button[data-state]`);
+  `[data-todo]` and extra `data-later` fail a state (Spekin's gate rules); `check.mjs` exits 1 on FAIL. The rule
+  "a canvas board must not say after: true" was dropped: Milestonium drew 11 after-screens onto its v2 canvas and the
+  flag is history. Not checked: the check against a real app (Milestonium or Spekin); Windows / Linux runs; the
+  Command palette or Floating window UI (data and state only here, each app draws its own). Decision for the owner:
+  Spekin is public and this repo private (EXT-006); recommended: Spekin runs the check from a sibling checkout until then.
 
 - Copied from Solvarium `main` at `561dd8c26`. Changes on copy: `safeZip.js` has a plain English zip-bomb message instead of
   Solvarium's i18n `tr()`; `localRegistry.js` has a local `bestEffort`; the shared-runtime test dropped its Solvarium half

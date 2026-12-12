@@ -21,6 +21,9 @@
 | EXT-007 | People & Access shared: `crates/yravg-access-core` (people, passcodes, roles, per-project access, sessions, login limit, access log, admin routes as plain functions; crypto + policy through the app), browser rules `js/access/`, UI parts `js/ui/people-access.js` + `sign-in.js`, reference adapter; guide `docs/adopt-access-and-feedback.md` | done (09-Dec-2026) |
 | EXT-008 | Feedback inbox shared: `crates/yravg-feedback-core` (note model, states, limits, store, claim / fixed flow), `js/feedback/rules.js`, UI part `js/ui/feedback-inbox.js` | done (09-Dec-2026) |
 | EXT-009 | Solvarium adopts EXT-007/008 (its own screen numbers, favourites, r= links; its Crypto with hmac + sha2) | next (another agent) |
+| EXT-011 | Canvas board standard: every board a Screen with a permanent number, in the Command palette, checked verbatim (`docs/standards/canvas-boards.md`); shared `js/canvas/` (registry rules + lock check, palette entries, Floating window state, `r=` link, board diff, state verdicts, `yravg-canvas-check` CLI) and `crates/yravg-screens-core` with case parity; adopters list | done (12-Dec-2026) |
+| EXT-012 | Milestonium switches to the shared canvas tools (config in `docs/standards/adopters.md`) | next (Milestonium worker) |
+| EXT-013 | Spekin adopts the canvas board standard (steps 1-7 in `docs/standards/adopters.md`) | open |
 | EXT-010 | Clausarium adopts EXT-007/008 in place of `share_gate.rs` / `share_admin.rs` / `platform/feedback.rs` and its two windows; drop the `passcodes*.txt` fallback | open |
 
 ## Access and feedback (EXT-007, EXT-008)
@@ -30,6 +33,15 @@ Same shape as the extension core: Rust owns the contract and the store, JS owns 
 crates have no crypto, clock or HTTP dependency: the app passes a `Crypto` (HMAC-SHA256, random bytes, optional sealed
 admin copy; proven by `crypto::self_check`), a `Policy`, a time stamp and its HTTP layer. Adoption guide:
 `docs/adopt-access-and-feedback.md`.
+
+## Canvas boards (EXT-011)
+
+Every canvas board is a Screen whose permanent number is the board ID. The app keeps its registry (`SCREENS`), how a
+Screen opens and how it is drawn; this repo holds the rules all apps share: number spelling and the lock check (JS
+`js/canvas/screens.js`, Rust twin `crates/yravg-screens-core`, `cases/screens-cases.json`), Command palette entries
+(data only), Floating window state, the `r=` link, and the verbatim check (`js/canvas/check.mjs`: lock check, board
+diff in a real browser through the app's Playwright, one verdict per board state of `canvas-states.json`). Taken from
+Milestonium `yravg/fw-verbatim` (FW.1, FW.14, FW.17); window behaviour from Solvarium.
 
 ## How an app consumes it
 
