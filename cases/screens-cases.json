@@ -50,7 +50,7 @@
   },
   {
    "in": "F0",
-   "out": "F00"
+   "out": ""
   },
   {
    "in": "F100",
@@ -71,6 +71,34 @@
   {
    "in": "é8",
    "out": ""
+  },
+  {
+   "in": "F00",
+   "out": ""
+  },
+  {
+   "in": "F001",
+   "out": "F01"
+  },
+  {
+   "in": "F010",
+   "out": "F10"
+  },
+  {
+   "in": "F999",
+   "out": "F999"
+  },
+  {
+   "in": "F8",
+   "out": ""
+  },
+  {
+   "in": "﻿F8",
+   "out": "F08"
+  },
+  {
+   "in": " f8　",
+   "out": "F08"
   }
  ],
  "checkLock": [
@@ -445,6 +473,39 @@
    "out": [
     "C123 is not on the canvas: mark it after: true"
    ]
+  },
+  {
+   "in": {
+    "screens": [
+     {
+      "n": "F01",
+      "name": "A"
+     },
+     {
+      "n": "F001",
+      "name": "B"
+     },
+     {
+      "n": "F00",
+      "name": "C"
+     },
+     {
+      "n": "F010",
+      "name": "D"
+     }
+    ],
+    "lock": {
+     "F01": "A",
+     "F001": "B"
+    },
+    "canvas": null,
+    "contiguous": true
+   },
+   "out": [
+    "bad number F001",
+    "bad number F00",
+    "bad number F010"
+   ]
   }
  ],
  "nextFree": [
@@ -502,6 +563,28 @@
     "lock": []
    },
    "out": "U13"
+  },
+  {
+   "in": {
+    "numbers": [
+     "F999"
+    ],
+    "letter": "F",
+    "lock": []
+   },
+   "out": ""
+  },
+  {
+   "in": {
+    "numbers": [
+     "F01",
+     "F001",
+     "F010"
+    ],
+    "letter": "F",
+    "lock": []
+   },
+   "out": "F02"
   }
  ]
 }

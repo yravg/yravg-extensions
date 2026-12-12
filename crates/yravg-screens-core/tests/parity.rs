@@ -70,5 +70,5 @@ fn every_screens_case_matches_js() {
         assert_eq!(json!(next_free(&a, &text(&i["letter"]), &b)), t["out"], "nextFree {i}");
         n += 1;
     }
-    assert_eq!(n, 33, "expected 33 screens cases, ran {n}");
+    assert_eq!(n, 43, "expected 43 screens cases, ran {n}");
 }

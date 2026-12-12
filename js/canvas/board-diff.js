@@ -1,5 +1,6 @@
 // The board diff: each canvas board's drawn app window against the running app, pixel for pixel and word for word.
-// Generalised from Milestonium tools/board-diff.mjs (FW.14). Board side: the board file as plain HTML, the reader marks
+// Generalised from Milestonium tools/board-diff.mjs (FW.14). Board side: the board file as plain HTML (file://, or
+// served from --boards-url), the reader marks
 // hidden, the window's inner box (1 px border left out) captured; for a later state the board's switch button
 // [data-state="<state>"] is clicked first. App side: the app at that inner size, the demo project plus the board's
 // variant handed to config.seed, driven by the scene (default: Command palette, type the Screen number, Enter).
@@ -23,10 +24,9 @@ export function boardList(boardsDir, manifest, only) {
   return list.filter(b => !only || only.includes(b.id));
 }
 
-export function boardUrl(base, root, boardsDir, file, boardsUrl) {
+// a board loads from disk (file://), or from boardsUrl when the boards must be served (e.g. they fetch /absolute assets)
+export function boardUrl(boardsDir, file, boardsUrl) {
   if (boardsUrl) return boardsUrl.replace(/\/?$/, '/') + encodeURIComponent(file);
-  const rel = path.relative(root, boardsDir);
-  if (!rel.startsWith('..') && !path.isAbsolute(rel)) return base + rel.split(path.sep).map(encodeURIComponent).join('/') + (rel ? '/' : '') + encodeURIComponent(file);
   return pathToFileURL(path.join(boardsDir, file)).href;
 }
 
@@ -103,15 +103,17 @@ async function diff(page, a, b, tol) {
   }, [a.toString('base64'), b.toString('base64'), tol]);
 }
 
-// o: { base, root, boardsDir, boardsUrl?, manifest?, only?, tol, max, out, boardOnly?, drivers?, cfg, log }
+// o: { base, root, boardsDir, boardsUrl?, manifest?, only?, skip?, tol, max, out, boardOnly?, drivers?, cfg, log }
+// skip: ['<ID>:<state>'] states left out (e.g. live-only states in a sample-mode run)
 export async function runBoardDiff(o) {
   const log = o.log || (l => console.log(l));
   const { chromium } = await loadPlaywright(o.root);
   fs.mkdirSync(o.out, { recursive: true });
   const jobs = [];
   for (const b of boardList(o.boardsDir, o.manifest, o.only)) {
-    jobs.push([b, null]);
-    for (const s of b.states.slice(1)) if (((o.drivers || {})[b.id] || []).includes(s)) jobs.push([b, s]);
+    const skip = new Set(o.skip || []);
+    if (!b.states.length || !skip.has(b.id + ':' + b.states[0])) jobs.push([b, null]);
+    for (const s of b.states.slice(1)) if (!skip.has(b.id + ':' + s) && ((o.drivers || {})[b.id] || []).includes(s)) jobs.push([b, s]);
   }
   const browser = await chromium.launch(), results = [];
   try {
@@ -119,7 +121,7 @@ export async function runBoardDiff(o) {
     for (const [b, state] of jobs) {
       const id = state ? b.id + ':' + state : b.id, tag = id.replace(':', '--');
       try {
-        const ref = await boardShot(bp, boardUrl(o.base, o.root, o.boardsDir, b.file, o.boardsUrl), o.cfg, state);
+        const ref = await boardShot(bp, boardUrl(o.boardsDir, b.file, o.boardsUrl), o.cfg, state);
         if (!ref) { results.push({ id, textOnly: true, why: 'no window drawn on the board: text only' }); log('TEXT ' + id + '  no window drawn on the board: text only'); continue; }
         fs.writeFileSync(path.join(o.out, tag + '-board.png'), ref.png);
         if (o.boardOnly) { results.push({ id, size: [ref.box.w, ref.box.h], words: words(ref.box.text).length }); log('REF  ' + id + '  ' + ref.box.w + 'x' + ref.box.h); continue; }

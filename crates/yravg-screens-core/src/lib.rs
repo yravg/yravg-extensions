@@ -27,18 +27,27 @@ pub struct Board {
     pub title: Option<String>,
 }
 
-/// True when `n` is a canonical Screen number: one capital ASCII letter and two or three ASCII digits.
+/// True when `n` is a canonical Screen number: one capital ASCII letter and two or three ASCII digits, with no
+/// spare leading zero (F01-F09, F10-F999; not F00, F001 or F010, which would be a second spelling of a number).
 pub fn valid_number(n: &str) -> bool {
     let b = n.as_bytes();
     let Some((first, digits)) = b.split_first() else {
         return false;
     };
-    first.is_ascii_uppercase() && (2..=3).contains(&digits.len()) && digits.iter().all(u8::is_ascii_digit)
+    if !first.is_ascii_uppercase() || !digits.iter().all(u8::is_ascii_digit) {
+        return false;
+    }
+    match digits {
+        [b'0', d] => *d != b'0',
+        [a, _] | [a, _, _] => *a != b'0',
+        _ => false,
+    }
 }
 
-/// Whitespace as JavaScript sees it (`trim` and `\s`): Unicode white space plus the byte order mark.
+/// Whitespace as JavaScript sees it (`trim` and `\s`): Unicode white space without U+0085 (NEL), plus the byte
+/// order mark.
 fn is_space(c: char) -> bool {
-    c.is_whitespace() || c == '\u{feff}'
+    (c.is_whitespace() && c != '\u{85}') || c == '\u{feff}'
 }
 
 /// A typed number in any spelling people use (`F8`, `f08`, ` u4 `, `C123`) turned into its canonical form.
@@ -151,7 +160,7 @@ pub fn check_lock(
 }
 
 /// The next free number in a series: one above the highest ever used among `numbers` and `lock_numbers`
-/// (numbers of another letter or not valid are ignored), so a number is never reused.
+/// (numbers of another letter or not valid are ignored), so a number is never reused. Empty when the series is full.
 pub fn next_free(numbers: &[&str], letter: &str, lock_numbers: &[&str]) -> String {
     let up = letter.to_uppercase();
     let highest = numbers
@@ -161,5 +170,10 @@ pub fn next_free(numbers: &[&str], letter: &str, lock_numbers: &[&str]) -> Strin
         .map(|n| digits_of(n))
         .max()
         .unwrap_or(0);
-    format!("{up}{:02}", highest.saturating_add(1))
+    let n = format!("{up}{:02}", highest.saturating_add(1));
+    if valid_number(&n) {
+        n
+    } else {
+        String::new()
+    }
 }

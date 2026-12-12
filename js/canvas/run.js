@@ -14,12 +14,16 @@ export const USAGE = `usage: yravg-canvas-check <app-url> [flags]     (node js/c
   --registry <screens.js> --lock <screens.lock.json>   also run the lock check (config: registry, lock)
   --only F04,F19   --tol 24   --max 1   --out .checkpoints/board-diff   --board-only   --boards-url <url>
   --diff <results.json>             use an earlier board-diff run, no browser
+  --skip S49:live,S50:offline       leave these board states out, listed as SKIP (config: skip)
   --json <file>                     write { summary, lock, states } as JSON
   --config <file>                   default: canvas-check.config.mjs in the current folder
-Prints PASS / FAIL per board state; exit 1 when anything fails.`;
+Board files load from disk (file://) unless --boards-url serves them. Prints PASS / FAIL per board state;
+exit 1 when anything fails, 2 when a setting is missing.`;
 
 const list = v => (v && v !== true ? String(v).split(',').map(s => s.trim()).filter(Boolean) : null);
 
+// mode 'check' (the gate) exits 1 on any FAIL; 'board-diff' and 'states' (Milestonium's single steps) exit 0 after a
+// run, as Milestonium's tools did. Every mode exits 1 on a bad manifest and 2 when a setting is missing.
 export async function run(argv, mode = 'check', log = l => console.log(l)) {
   const { flags, url } = parseArgs(argv);
   if (flags.help) { log(USAGE); return 0; }
@@ -52,6 +56,7 @@ export async function run(argv, mode = 'check', log = l => console.log(l)) {
   }
 
   const only = list(flags.only);
+  const skip = list(flags.skip) || (Array.isArray(cfg.skip) ? cfg.skip : []);
   const ids = manifest ? manifest.map(b => b.screen) : [];
   const drivers = await sceneDrivers(cfg.scenes ? path.resolve(root, cfg.scenes) : '', ids);
   let results;
@@ -61,17 +66,19 @@ export async function run(argv, mode = 'check', log = l => console.log(l)) {
     if (!url) { log(USAGE); return 2; }
     if (!boardsDir) { log('no boards folder: --boards <dir> or boards in canvas-check.config.mjs'); return 2; }
     const tol = +(flags.tol && flags.tol !== true ? flags.tol : 24), max = +(flags.max && flags.max !== true ? flags.max : 1);
-    results = await runBoardDiff({ base: url.replace(/\/?$/, '/'), root, boardsDir, boardsUrl: pick('boards-url') || cfg.boardsUrl || '', manifest, only, tol, max, out, boardOnly: !!flags['board-only'], drivers, cfg, log });
+    results = await runBoardDiff({ base: url.replace(/\/?$/, '/'), root, boardsDir, boardsUrl: pick('boards-url') || cfg.boardsUrl || '', manifest, only, skip, tol, max, out, boardOnly: !!flags['board-only'], drivers, cfg, log });
   }
-  if (mode === 'board-diff' || flags['board-only']) return 0;
+  if (mode === 'board-diff' || flags['board-only']) return mode === 'check' && failed ? 1 : 0;
   if (!manifest) { log('no manifest: --manifest <canvas-states.json> or manifest in canvas-check.config.mjs'); return 2; }
   if (!boardsDir) { log('no boards folder: --boards <dir> or boards in canvas-check.config.mjs'); return 2; }
 
   const scope = only ? manifest.filter(b => only.includes(b.screen)) : manifest;
-  const v = verdicts(scope, boardHashes(scope, boardsDir), results, drivers);
+  const skipped = scope.flatMap(b => b.states.map(st => b.screen + ':' + st.state)).filter(k => skip.includes(k));
+  const v = verdicts(scope, boardHashes(scope, boardsDir), results, drivers, skip);
+  for (const k of skipped) log('SKIP ' + k.replace(':', ' ') + '  left out (--skip)');
   for (const x of v) log((x.verdict + '   ').slice(0, 5) + x.screen + ' ' + x.state + '  ' + x.reason);
-  const s = summary(v);
-  log('canvas-states: ' + s.boards + ' boards, ' + s.states + ' states, ' + s.pass + ' PASS, ' + s.fail + ' FAIL');
+  const s = { ...summary(v), skipped: skipped.length };
+  log('canvas-states: ' + s.boards + ' boards, ' + s.states + ' states, ' + s.pass + ' PASS, ' + s.fail + ' FAIL' + (skipped.length ? ', ' + skipped.length + ' SKIP' : ''));
   if (flags.json && flags.json !== true) fs.writeFileSync(path.resolve(root, flags.json), JSON.stringify({ summary: s, lock, states: v }, null, 1));
   failed += s.fail;
   return mode === 'check' && failed ? 1 : 0;

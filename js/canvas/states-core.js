@@ -4,12 +4,16 @@
 // scene drives its Entry path in the app and board-diff measured it (result id <screen>:<state>); until then it is
 // FAIL, never PASS. A board whose file hash changed since the manifest is FAIL in every state.
 
-export function verdicts(manifest, hashes, diffResults, drivers) {
+import { NUMBER_RE } from './screens.js';
+
+// skip: ['<ID>:<state>'] states left out of the verdicts (listed by the caller as SKIP; never PASS)
+export function verdicts(manifest, hashes, diffResults, drivers, skip = []) {
   const byId = Object.fromEntries((diffResults || []).map(r => [r.id, r]));
   const out = [];
   for (const b of manifest) {
     const changed = hashes[b.board] !== b.hash;
     b.states.forEach((s, i) => {
+      if (skip.includes(b.screen + ':' + s.state)) return;
       const v = { screen: b.screen, board: b.board, state: s.state, verdict: 'FAIL', reason: '' };
       const r = byId[i === 0 ? b.screen : b.screen + ':' + s.state];
       if (changed) v.reason = hashes[b.board] == null ? 'board file not found in the boards folder' : 'board changed since the manifest: rerun lint_boards.mjs --manifest';
@@ -38,7 +42,7 @@ export function manifestProblems(manifest) {
     const at = b && b.board ? b.board : '#' + i;
     if (!b || typeof b.board !== 'string' || !b.board) errs.push(at + ': no board file name');
     if (!b || typeof b.hash !== 'string' || !b.hash) errs.push(at + ': no hash');
-    if (!b || !/^[A-Z]\d{2,3}$/.test(String(b.screen))) errs.push(at + ': screen ' + (b && b.screen) + ' is not a Screen number');
+    if (!b || !NUMBER_RE.test(String(b.screen))) errs.push(at + ': screen ' + (b && b.screen) + ' is not a Screen number');
     else if (seen.has(b.screen)) errs.push(at + ': screen ' + b.screen + ' is on two boards');
     else seen.add(b.screen);
     if (!b || !Array.isArray(b.states) || !b.states.length) errs.push(at + ': no states');

@@ -56,9 +56,16 @@ await t('checkLock: canvas boards need their screen and title; others say after:
   const e = S.checkLock(reg, S.lockFrom(reg), { canvas: [{ screen: 'F01', title: 'Timeline' }, { screen: 'F04' }] });
   assert.deepEqual(e, ['F04 is a canvas board with no screen', 'F03 is not on the canvas: mark it after: true']);
 });
+await t('canonical numbers only: F00, F001, F010 are not numbers; normNumber gives the one spelling', () => {
+  for (const n of ['F01', 'F09', 'F10', 'F99', 'F100', 'F999', 'C123']) assert.ok(S.NUMBER_RE.test(n), n);
+  for (const n of ['F00', 'F001', 'F010', 'F1', 'F1000', 'f01']) assert.ok(!S.NUMBER_RE.test(n), n);
+  assert.equal(S.normNumber('F001'), 'F01'); assert.equal(S.normNumber('F0'), '');
+  assert.deepEqual(S.checkLock([{ n: 'F01', en: 'A' }, { n: 'F001', en: 'B' }], { F01: 'A', F001: 'B' }), ['bad number F001']);
+});
 await t('nextFree / lockFrom: numbers are never reused, old lock entries stay', () => {
   assert.equal(S.nextFree(REG, 'f', { F09: 'retired?' }), 'F10');
   assert.equal(S.nextFree([], 'C'), 'C01');
+  assert.equal(S.nextFree([{ n: 'F999' }], 'F'), '', 'a full series has no next number');
   const l = S.lockFrom([{ n: 'F01', en: 'New name' }], { screens: { F01: 'Old', F02: 'Two' } });
   assert.deepEqual(l.screens, { F01: 'Old', F02: 'Two' });
 });
@@ -130,9 +137,8 @@ await t('board list and board URLs: manifest boards, or <ID>-*.dc.html in the fo
   const m = JSON.parse(fs.readFileSync(path.join(FX, 'canvas-states.json'), 'utf8'));
   assert.deepEqual(boardList(path.join(FX, 'boards'), m, ['X01']), [{ id: 'X01', file: 'X01-demo-list.dc.html', states: ['one', 'two'] }]);
   assert.deepEqual(boardList(path.join(FX, 'boards'), null).map(b => b.id), ['X01', 'X02']);
-  assert.equal(boardUrl('http://h/', FX, path.join(FX, 'boards'), 'X01-a.dc.html'), 'http://h/boards/X01-a.dc.html');
-  assert.match(boardUrl('http://h/', path.join(FX, 'boards'), FX, 'X01-a.dc.html'), /^file:\/\//);
-  assert.equal(boardUrl('http://h/', FX, FX, 'a.html', 'http://b/c'), 'http://b/c/a.html');
+  assert.equal(boardUrl(path.join(FX, 'boards'), 'X01-a.dc.html'), 'file://' + path.join(FX, 'boards', 'X01-a.dc.html'));
+  assert.equal(boardUrl(FX, 'a b.html', 'http://b/c'), 'http://b/c/a%20b.html');
 });
 await t('board hash = lint_boards.mjs hash (sha256, 16 hex)', () => {
   const m = JSON.parse(fs.readFileSync(path.join(FX, 'canvas-states.json'), 'utf8'));
@@ -165,9 +171,12 @@ await t('manifest problems: shape of lint_boards.mjs --manifest output', () => {
     ['a: screen X1 is not a Screen number', 'a: no states', 'b: no hash', 'b: a state without a name', 'c: screen F01 is on two boards', 'd: screen F01 is on two boards']);
   assert.ok(V.NOT_BUILT.test('Feature: Not built yet.')); assert.ok(!V.NOT_BUILT.test('Not built'));
 });
-await t('flags: positional URL, value flags, boolean flags', () => {
+await t('flags: positional URL, value flags, on / off flags, --k=v; a URL is never a flag value', () => {
   const a = parseArgs(['http://x/', '--only', 'F04,F19', '--board-only', '--tol', '30']);
   assert.equal(a.url, 'http://x/'); assert.deepEqual(a.flags, { only: 'F04,F19', 'board-only': true, tol: '30' });
+  const b = parseArgs(['--board-only', 'http://x/', '--max=2', '--out', 'http://y/']);
+  assert.equal(b.url, 'http://x/'); assert.deepEqual(b.flags, { 'board-only': true, max: '2', out: true });
+  assert.deepEqual(parseArgs(['--help', 'x']).flags, { help: true });
 });
 await t('check CLI on an earlier run (--diff, no browser): lock + one line per state, exit 1 on a FAIL', async () => {
   const lines = [];
@@ -197,6 +206,20 @@ await t('states-check CLI (Milestonium flags --diff, --json) exits 0 and writes 
   assert.equal(await run(['--root', FX, '--diff', 'results.json', '--json', '.out/states.json'], 'states', l => lines.push(l)), 0);
   assert.equal(JSON.parse(fs.readFileSync(out, 'utf8')).summary.pass, 2);
   assert.ok(!lines.some(l => l.startsWith('lock:')), 'states-check does not run the lock check');
+});
+await t('--skip: listed states are left out as SKIP, never PASS; state 1 keeps its rule', async () => {
+  const lines = [];
+  assert.equal(await run(['--root', FX, '--diff', 'results.json', '--skip', 'X02:two,X02:one'], 'check', l => lines.push(l)), 0);
+  assert.ok(lines.includes('SKIP X02 two  left out (--skip)'));
+  assert.equal(lines.at(-1), 'canvas-states: 1 boards, 2 states, 2 PASS, 0 FAIL, 2 SKIP');
+  const one = [];
+  assert.equal(await run(['--root', FX, '--diff', 'results.json', '--skip', 'X01:one'], 'check', l => one.push(l)), 1);
+  assert.ok(one.includes('PASS X01 two  0.2% pixels'), 'X01 two is still measured as a later state');
+});
+await t('--board-only in the check still fails on a lock problem', async () => {
+  const dir = path.join(FX, '.out/badlock2'); fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, 'lock.json'), JSON.stringify({ screens: { X01: 'Renamed' } }));
+  assert.equal(await run(['--root', FX, '--diff', 'results.json', '--board-only', '--lock', '.out/badlock2/lock.json'], 'check', () => {}), 1);
 });
 await t('lock failure fails the check even when every state passes', async () => {
   const dir = path.join(FX, '.out/badlock'); fs.mkdirSync(dir, { recursive: true });

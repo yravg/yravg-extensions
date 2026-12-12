@@ -4,7 +4,8 @@
 // built after the canvas. The app keeps its own SCREENS list and how it opens each one (open); these rules are pure so
 // node tests and the Rust twin (crates/yravg-screens-core, cases/screens-cases.json) answer the same.
 
-export const NUMBER_RE = /^[A-Z]\d{2,3}$/;
+// canonical only: F01-F09, F10-F999 (no F00, F001, F010: they would be a second spelling of a number)
+export const NUMBER_RE = /^[A-Z](?:0[1-9]|[1-9]\d{1,2})$/;
 
 // a typed number in any spelling people use (F8, f08, " u4 ", C123) -> its canonical form, else ''
 export function normNumber(q) {
@@ -27,11 +28,13 @@ export function searchText(s, lang) {
 
 const lockMap = lock => (lock && lock.screens && typeof lock.screens === 'object' ? lock.screens : lock || {});
 
-// the next free number in a series: one above the highest ever used in the registry or the lock (never reused)
+// the next free number in a series: one above the highest ever used in the registry or the lock (never reused);
+// '' when the series is full (past 999)
 export function nextFree(screens, letter, lock = {}) {
   const L = String(letter).toUpperCase();
   const used = screens.map(s => String(s.n)).concat(Object.keys(lockMap(lock))).filter(n => n[0] === L && NUMBER_RE.test(n)).map(n => +n.slice(1));
-  return L + String((used.length ? Math.max(...used) : 0) + 1).padStart(2, '0');
+  const n = L + String((used.length ? Math.max(...used) : 0) + 1).padStart(2, '0');
+  return NUMBER_RE.test(n) ? n : '';
 }
 
 // The lock check: every problem as one line, in a fixed order. Empty list = pass.

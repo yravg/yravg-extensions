@@ -5,13 +5,17 @@ import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 
+// on / off flags never take a value; --k=v and --k v both work; a URL is never taken as a flag's value
+export const SWITCHES = new Set(['help', 'board-only']);
 export function parseArgs(argv) {
   const flags = {}, pos = [];
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (!a.startsWith('--')) { pos.push(a); continue; }
+    const eq = a.indexOf('=');
+    if (eq > 2) { flags[a.slice(2, eq)] = a.slice(eq + 1); continue; }
     const k = a.slice(2), nx = argv[i + 1];
-    if (nx != null && !nx.startsWith('--')) { flags[k] = nx; i++; } else flags[k] = true;
+    if (!SWITCHES.has(k) && nx != null && !nx.startsWith('--') && !/^https?:/.test(nx)) { flags[k] = nx; i++; } else flags[k] = true;
   }
   return { flags, pos, url: pos.find(a => /^https?:/.test(a)) || null };
 }
@@ -31,6 +35,8 @@ export const DEFAULTS = {
   demo: '',                        // shared demo project (JSON), handed to seed()
   variants: '',                    // folder of per-board variants <ID>.json (applied over the demo)
   scenes: '',                      // folder of scenes <ID>.mjs: default export (page, h) drives the app into the board's state
+  skip: [],                        // ['<ID>:<state>'] states left out, listed as SKIP (e.g. live-only states)
+  boardsUrl: '',                   // serve the boards from here instead of loading them from disk
   seed: null,                      // (arg: { project, id }) => void, run in the page before the app loads (Playwright init script)
 };
 
