@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Service review example</title>
+<link rel="stylesheet" href="../../js/reports/reports.css">
+<style>body { margin: 0; } @page { size: A4; margin: 14mm; }</style>
+<article class="yr-report" aria-labelledby="review">
+  <div class="yr-toolbar">
+    <button type="button" id="print">Print review</button>
+    <button type="button" id="theme" aria-pressed="false">Dark preview</button>
+  </div>
+  <section class="yr-page">
+    <header class="yr-header">
+      <p class="yr-eyebrow">Operations / Monthly</p>
+      <h1 class="yr-title" id="review">Service review</h1>
+      <p class="yr-subtitle">Two requests remain open at month end.</p>
+      <p class="yr-meta">April 2026 <span class="yr-print">· Printed copy</span></p>
+    </header>
+    <dl class="yr-metrics">
+      <div class="yr-metric"><dt>Received</dt><dd>18</dd></div>
+      <div class="yr-metric"><dt>Resolved</dt><dd>16</dd></div>
+      <div class="yr-metric"><dt>Open</dt><dd>2</dd></div>
+    </dl>
+    <section class="yr-section">
+      <h2 class="yr-heading">Open requests</h2>
+      <div class="yr-scroll" tabindex="0" role="region" aria-labelledby="queue">
+        <table class="yr-table">
+          <caption id="queue">Queue by priority</caption>
+          <thead><tr><th scope="col">Reference</th><th scope="col">Priority</th><th scope="col" class="yr-numeric">Days open</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">R001</th><td>High</td><td class="yr-numeric">3</td></tr>
+            <tr><th scope="row">R002</th><td>Normal</td><td class="yr-numeric">1</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+    <footer class="yr-footer">Source: sample register</footer>
+  </section>
+  <section class="yr-page">
+    <h2 class="yr-heading">Method</h2>
+    <p class="yr-note">Age counts calendar days since receipt.</p>
+  </section>
+</article>
+<script>
+  document.querySelector('#print').addEventListener('click', () => window.print());
+  document.querySelector('#theme').addEventListener('click', ({ currentTarget }) => {
+    const dark = currentTarget.getAttribute('aria-pressed') !== 'true';
+    currentTarget.setAttribute('aria-pressed', String(dark));
+    document.querySelector('article').dataset.theme = dark ? 'dark' : 'light';
+  });
+</script>
+</html>

@@ -56,3 +56,4 @@ PLAYWRIGHT_MODULE=<path to playwright/index.mjs> npm run test:canvas-smoke. Upda
   tests use a test-only SHA-256 in `crates/yravg-access-core/tests/support`. If the owner OKs `hmac` + `sha2` +
   `getrandom` here, a default `Crypto` could ship in the crate. Not checked: a real browser render of the shared views
   (tested through a fake React in node), Windows / Linux runs, the views inside a real app window.
+| Report presentation | implemented | [Report contract and example](../standards/reports.md), chart-aligned light/dark tokens, responsive preview and print. `npm test` and `npm run test:reports-smoke`: 320/390/1440 px, keyboard, 100 rows on 5 A4 sheets, forced breaks and keep-together verified. |
