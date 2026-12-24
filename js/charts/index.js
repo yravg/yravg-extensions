@@ -41,3 +41,5 @@ export function legendRows(labels, width, fontSize, maxRows = 2) {
   }
   return entries;
 }
+
+export { signedStack, signedAxis, stackRect } from './signed.js';
