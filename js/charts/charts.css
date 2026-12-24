@@ -1,0 +1,19 @@
+[data-yc-plot] { font-variant-numeric: tabular-nums lining-nums; }
+[data-yc-plot] svg text { font-variant-numeric: tabular-nums lining-nums; }
+[data-yc-plot] [data-yc-axis] { fill: var(--yc-muted); font-size: var(--yc-tick); }
+[data-yc-plot] [data-yc-grid] { stroke: var(--yc-grid); stroke-width: 1; vector-effect: non-scaling-stroke; }
+[data-yc-plot] [data-yc-legend] { fill: var(--yc-ink); font-weight: 550; font-size: var(--yc-legend); }
+[data-yc-plot] [data-yc-label] { paint-order: stroke fill; stroke: var(--yc-surface); stroke-width: 3px; stroke-linejoin: round; }
+[data-yc-plot] :focus-visible { outline: 2px solid var(--yc-accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: no-preference) {
+  [data-yc-plot] svg [role=button] { transition: opacity 150ms ease, filter 150ms ease; }
+  [data-yc-plot] svg [role=button]:hover { filter: saturate(1.18); }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-yc-plot] *, [data-yc-plot] *::before, [data-yc-plot] *::after { animation: none !important; transition: none !important; }
+}
+@media print {
+  [data-yc-plot] { print-color-adjust: exact; break-inside: avoid; }
+  [data-yc-plot] [role=tooltip] { display: none !important; }
+  [data-yc-plot] * { animation: none !important; transition: none !important; }
+}
