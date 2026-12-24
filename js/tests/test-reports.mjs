@@ -1,17 +1,17 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { reportClasses, reportTokens } from '@yravg/extensions/reports';
+import { reportAttributes, reportClasses, reportTokens } from '@yravg/extensions/reports';
 import { chartTokens } from '@yravg/extensions/charts';
 
 const css = readFileSync(new URL(import.meta.resolve('@yravg/extensions/reports.css')), 'utf8');
 const keys = `report toolbar page header eyebrow title subtitle meta metrics metric section heading
-  figure scroll table numeric note footer keep break screen print`.split(/\s+/);
+  figure scroll table numeric note footer keep break screen print subject legend`.split(/\s+/);
 assert(Object.isFrozen(reportClasses));
 for (const key of keys) {
   assert.equal(reportClasses[key], `yr-${key}`);
   assert.match(css, new RegExp(`\\.yr-${key}\\b`));
 }
-assert.doesNotMatch(css, /@page/);
+assert.doesNotMatch(css, /@page(?!\s+yr-)/);
 function luminance(hex) {
   const channels = hex.slice(1).match(/../g).map(pair => parseInt(pair, 16) / 255);
   const [r, g, b] = channels.map(v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4);
@@ -30,4 +30,15 @@ for (const mode of ['light', 'dark']) {
   }
 }
 assert.equal(reportTokens(), reportTokens('light'));
-console.log('Reports: class exports, chart palette, CSS parity and AA contrast PASS');
+assert.deepEqual(reportAttributes(), {});
+assert.deepEqual(reportAttributes({ density: 'dense', orientation: 'auto', folios: true }), {});
+for (const density of ['compact', 'comfortable']) for (const orientation of ['portrait', 'landscape']) {
+  assert.deepEqual(reportAttributes({ density, orientation, folios: true }), {
+    'data-density': density, 'data-orientation': orientation, 'data-folios': 'true',
+  });
+  assert.deepEqual(reportAttributes({ orientation }), { 'data-orientation': orientation });
+}
+for (const [key, value] of Object.entries(chartTokens('light'))) {
+  if (value.startsWith('#')) assert(css.includes(`${key}: ${value} !important;`), key);
+}
+console.log('Reports: class exports, chart palette, CSS parity, AA contrast and paper attributes PASS');

@@ -1,7 +1,7 @@
 import { chartTokens } from '../charts/index.js';
 
 const names = `report toolbar page header eyebrow title subtitle meta metrics metric section heading
-  figure scroll table numeric note footer keep break screen print`.split(/\s+/);
+  figure scroll table numeric note footer keep break screen print subject legend`.split(/\s+/);
 export const reportClasses = Object.freeze(Object.fromEntries(names.map(key => [key, `yr-${key}`])));
 
 function palette(mode) {
@@ -14,3 +14,13 @@ function palette(mode) {
 }
 const light = palette('light'), dark = palette('dark');
 export const reportTokens = mode => mode === 'dark' ? dark : light;
+
+export function reportAttributes({ density, orientation, folios } = {}) {
+  const attrs = {};
+  if (density === 'compact' || density === 'comfortable') attrs['data-density'] = density;
+  if (orientation === 'portrait' || orientation === 'landscape') {
+    attrs['data-orientation'] = orientation;
+    if (folios === true) attrs['data-folios'] = 'true';
+  }
+  return attrs;
+}
