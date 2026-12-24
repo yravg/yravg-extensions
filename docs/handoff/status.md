@@ -33,6 +33,7 @@ PLAYWRIGHT_MODULE=<path to playwright/index.mjs> npm run test:canvas-smoke. Upda
 | EXT-013 Spekin adopts the canvas board standard | open | steps 1-7 in `docs/standards/adopters.md` §2 |
 | Chart presentation | implemented | [Chart contract](../standards/charts.md), light and dark palettes, SVG and print styles, responsive legends. Verified by js/tests/test-charts.mjs. |
 | Signed chart stacks | implemented | [Geometry contract](../standards/charts.md#signed-vertical-stacks), independent positive and negative totals, zero-inclusive range and cumulative clip flags. 5,000 seeded datasets and 12 Chromium SVG checks at 320/1280 px. |
+| Project-bound UI callbacks | implemented | [Stateless visit and request predicates](../standards/project-scope.md), host-owned opaque keys, no storage. `js/tests/test-project-scope.mjs` covers stale replies and switch-back. |
 | Report presentation | implemented | [Report contract and example](../standards/reports.md), chart-aligned light/dark tokens, responsive preview and print. `npm test` and `npm run test:reports-smoke`: 320/390/1440 px, keyboard, 100 rows on 5 A4 sheets, forced breaks and keep-together verified. |
 | Report density and paper | implemented | [Opt-in attributes](../standards/reports.md#optional-paper-settings), no import changes required. Chromium: 120 labels in order across two sheets in each A4 orientation, multilingual text, host and built-in folios, 150 rows on 5 comfortable vs 4 compact sheets. |
 
