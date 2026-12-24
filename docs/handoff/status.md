@@ -36,6 +36,7 @@ PLAYWRIGHT_MODULE=<path to playwright/index.mjs> npm run test:canvas-smoke. Upda
 | Project-bound UI callbacks | implemented | [Stateless visit and request predicates](../standards/project-scope.md), host-owned opaque keys, no storage. `js/tests/test-project-scope.mjs` covers stale replies and switch-back. |
 | Report presentation | implemented | [Report contract and example](../standards/reports.md), chart-aligned light/dark tokens, responsive preview and print. `npm test` and `npm run test:reports-smoke`: 320/390/1440 px, keyboard, 100 rows on 5 A4 sheets, forced breaks and keep-together verified. |
 | Report density and paper | implemented | [Opt-in attributes](../standards/reports.md#optional-paper-settings), no import changes required. Chromium: 120 labels in order across two sheets in each A4 orientation, multilingual text, host and built-in folios, 150 rows on 5 comfortable vs 4 compact sheets. |
+| Native preview host | implemented | [Portal contract and example](../standards/reports.md#native-modal-preview). Chromium: three native modal cycles, keyboard/focus return, 120 rows on A4 landscape, portrait handoff, unrelated Letter output restored. |
 
 ## Notes
 

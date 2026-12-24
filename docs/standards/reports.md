@@ -70,7 +70,7 @@ without shrinking the table type. Neither setting scales or rotates the screen p
 - Orientation selects a named A4 portrait or landscape sheet for this report only. Omit it to
   keep a host size such as Letter. Host margins and counters remain in charge unless numbered
   sheets are requested. For Chromium PDF export enable `preferCSSPageSize`.
-- `data-folios="true"` requires an orientation. It reserves 16 mm at the bottom and adds a centered
+- `data-folios="true"` requires an orientation. It sets 10 mm top and side margins, reserves 16 mm at the bottom and adds a centered
   document-wide current/total counter in browsers supporting page margin boxes. Omit it when
   the browser or host already supplies page numbers. The source footer stays in normal flow
   once per placement, never a fixed overlay. Unsupported browsers still show that source note.
@@ -88,8 +88,81 @@ without shrinking the table type. Neither setting scales or rotates the screen p
 ## Verification
 
 `npm test` checks class exports, chart palette agreement, CSS parity and text contrast.
-For the browser smoke test, install Chromium through Playwright and put Poppler's `pdftotext` and `pdfinfo`
+For the browser smoke test, install Chromium through Playwright and put Poppler's `pdftotext`, `pdfinfo` and `pdftoppm`
 on PATH. Run `PLAYWRIGHT_MODULE=/path/to/playwright/index.mjs npm run test:reports-smoke`.
 Set `REPORT_PDF` to a writable PDF path to retain the synthetic stress fixture for inspection.
 Set `REPORT_PROOF_DIR` to an existing directory to keep the portrait and landscape stress PDFs.
 Tests compare sheet dimensions, extracted content and repeated pagination, not metadata or binary hashes.
+
+## Native modal preview
+
+[Open the standalone example](preview-example.html) for a filtered register and a session
+handoff. Both use the same native dialog, standard `reports.css` and `reportClasses.preview`
+(`yr-preview`). No JS runtime, React dependency, cloned document, global event listener or
+`beforeprint`/`afterprint` state is needed in this library. The host owns the content and print action.
+
+Mount **one** `body > dialog.yr-preview > article.yr-report` at a time. Call `showModal()`, not
+`show()` or a declarative `open` attribute. The direct body portal lets print CSS hide other
+body children only while `:modal` matches and forward the article's named A4 sheet to the root.
+The normal document's printing returns as soon as the dialog closes. Keep the report in a single
+DOM tree. Do not mount another print-only portal, overlay or modal alongside it. Do not print
+from the background while a preview is open. The scope is visual, not a data protection boundary.
+
+A host using React can conditionally mount this component. The invoker should be a named button
+with `aria-haspopup="dialog"` that stays mounted. Keep the localized labels visible on the paper
+as well as on the print button. Example labels below are English.
+
+```jsx
+import { useId, useLayoutEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
+import { reportClasses as r, reportAttributes } from '@yravg/extensions/reports';
+import '@yravg/extensions/reports.css';
+
+function Preview({ title, landscape, children, onDismiss }) {
+  const ref = useRef(null);
+  const id = useId();
+  const orientation = landscape ? 'landscape' : 'portrait';
+  const paper = `A4 ${orientation}`;
+  useLayoutEffect(() => {
+    const dialog = ref.current;
+    dialog.showModal();
+    dialog.querySelector('[data-close]')?.focus({ preventScroll: true });
+    return () => { if (dialog.open) dialog.close(); };
+  }, []);
+  return createPortal(
+    <dialog ref={ref} className={r.preview} aria-labelledby={id}
+      onClose={event => { if (!event.currentTarget.open) onDismiss(); }}>
+      <article className={r.report} {...reportAttributes({ orientation, folios: true })}>
+        <div className={r.toolbar}>
+          <h2 id={id}>{title} preview</h2>
+          <button type="button" onClick={() => window.print()}>Print {paper}</button>
+          <button type="button" data-close="" onClick={() => ref.current.close()}>Close</button>
+        </div>
+        <section className={r.page}>
+          <header className={r.header}>
+            <p className={r.eyebrow}>{paper}</p>
+            <h1 className={r.title}>{title}</h1>
+          </header>
+          {children}
+        </section>
+      </article>
+    </dialog>, document.body,
+  );
+}
+```
+
+Native Escape and `close()` restore focus to the previously focused element. Do not cancel
+Escape or remove the invoker before closing. The `open` check ignores stale close events after
+an effect cleanup/reopen. Use an explicit focus fallback if the invoker can disappear. In plain
+DOM hosts reset prior rows with `replaceChildren()` on close and scroll to the start on reopening.
+Map values to text (`textContent` or escaped JSX), never HTML strings. Keep the full filtered
+rows, not a virtualized screen slice. Avoid printing hidden data. For very long subjects use
+`yr-subject` and `dir="auto"`. For handoff text render separate paragraphs, not a single
+unbreakable `yr-keep` block. Without folios the host owns margins and counters. The numbered A4 sheets set their own margins and counters.
+
+Requires native modal dialogs, `:modal`, `:has()` and CSS paged media. Use a dedicated print
+route instead on unsupported engines. Validate the actual browser with the host stylesheet;
+Chromium is covered here. `npm run test:reports-smoke` checks native keyboard traversal, Escape,
+focus return, repeat use, literal markup, long values, paginated landscape tables, portrait text,
+closed and unmounted host printing, and 72 dpi ink bounds on both orientations against a zero-margin dark host. The open modal forces light print color schemes on html and body only for print. Each folio is checked for dark ink on white paper. Use Playwright's native print media (clear any forced screen
+emulation) and `preferCSSPageSize: true`. Set `REPORT_PROOF_DIR` to retain the synthetic PDFs.

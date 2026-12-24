@@ -1,3 +1,4 @@
+import { verifyReportPreview } from './lib/report-preview.mjs';
 import { verifyReportPaper } from './lib/report-paper.mjs';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -62,6 +63,7 @@ try {
   }).split('\f').map(text => text.trim().replace(/\s+/g, ' '));
   assert.deepEqual(breaks, ['Opening', 'Together Still together', 'Final sheet', '']);
   await verifyReportPaper(page);
+  await verifyReportPreview(page);
   console.log(`Reports PASS: 320/390/1440, keyboard, dark to paper, ${pages.length} PDF pages, repeated headers, 100 rows`);
 } finally {
   await browser.close();

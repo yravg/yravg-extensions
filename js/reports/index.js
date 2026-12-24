@@ -1,7 +1,7 @@
 import { chartTokens } from '../charts/index.js';
 
 const names = `report toolbar page header eyebrow title subtitle meta metrics metric section heading
-  figure scroll table numeric note footer keep break screen print subject legend`.split(/\s+/);
+  figure scroll table numeric note footer keep break screen print subject legend preview`.split(/\s+/);
 export const reportClasses = Object.freeze(Object.fromEntries(names.map(key => [key, `yr-${key}`])));
 
 function palette(mode) {

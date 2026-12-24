@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Native report preview example</title>
+<link rel="stylesheet" href="../../js/reports/reports.css">
+<style>@page { margin: 12mm; }</style>
+<body>
+<main>
+  <h1>Workspace</h1>
+  <button type="button" aria-haspopup="dialog" id="register">Preview register</button>
+  <button type="button" aria-haspopup="dialog" id="handoff">Preview handoff</button>
+</main>
+<dialog class="yr-preview" aria-labelledby="preview-title">
+  <article class="yr-report" data-folios="true">
+    <div class="yr-toolbar">
+      <h2 id="preview-title"></h2>
+      <button type="button" id="print"></button>
+      <button type="button" id="close" autofocus>Close</button>
+    </div>
+    <section class="yr-page">
+      <header class="yr-header"><p class="yr-eyebrow"></p><h1 class="yr-title"></h1></header>
+      <div id="content"></div>
+      <footer class="yr-footer">Source: sample workspace</footer>
+    </section>
+  </article>
+</dialog>
+<script>
+  const dialog = document.querySelector('dialog');
+  const content = document.querySelector('#content');
+  const printButton = document.querySelector('#print');
+  function preview(title, orientation, node) {
+    if (dialog.open) return;
+    const paper = `A4 ${orientation}`;
+    dialog.querySelector('article').dataset.orientation = orientation;
+    dialog.querySelector('#preview-title').textContent = `${title} preview`;
+    dialog.querySelector('.yr-eyebrow').textContent = paper;
+    dialog.querySelector('.yr-title').textContent = title;
+    printButton.textContent = `Print ${paper}`;
+    content.replaceChildren(node);
+    dialog.showModal();
+    dialog.scrollTop = 0;
+  }
+  document.querySelector('#register').onclick = () => {
+    const table = document.createElement('table');
+    table.className = 'yr-table';
+    table.createCaption().textContent = 'Filtered entries';
+    const headers = table.createTHead().insertRow();
+    for (const label of ['Reference', 'Subject']) {
+      const cell = document.createElement('th');
+      cell.scope = 'col';
+      cell.textContent = label;
+      headers.append(cell);
+    }
+    const rows = table.createTBody();
+    for (const [id, subject] of [['R001', 'Initial review'], ['R002', 'Follow-up']]) {
+      const row = rows.insertRow();
+      row.insertCell().textContent = id;
+      const cell = row.insertCell();
+      cell.className = 'yr-subject';
+      cell.dir = 'auto';
+      cell.textContent = subject;
+    }
+    preview('Register', 'landscape', table);
+  };
+  document.querySelector('#handoff').onclick = () => {
+    const paragraph = document.createElement('p');
+    paragraph.textContent = 'Next step: review <draft> & confirm dates.';
+    preview('Session handoff', 'portrait', paragraph);
+  };
+  printButton.onclick = () => window.print();
+  document.querySelector('#close').onclick = () => dialog.close();
+  dialog.onclose = () => { if (!dialog.open) content.replaceChildren(); };
+</script>
+</body>
+</html>

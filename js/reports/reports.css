@@ -177,12 +177,12 @@
   @page yr-landscape { size: A4 landscape !important; }
   @page yr-portrait-numbered {
     size: A4 portrait !important;
-    margin-bottom: 16mm;
+    margin: 10mm 10mm 16mm !important;
     @bottom-center { content: counter(page) " / " counter(pages); color: #333; font: 9pt system-ui, sans-serif; }
   }
   @page yr-landscape-numbered {
     size: A4 landscape !important;
-    margin-bottom: 16mm;
+    margin: 10mm 10mm 16mm !important;
     @bottom-center { content: counter(page) " / " counter(pages); color: #333; font: 9pt system-ui, sans-serif; }
   }
   .yr-report [data-yc-plot] {
@@ -202,4 +202,84 @@
     --yc-series-7: #347B44 !important;
     --yc-series-8: #B54060 !important;
   }
+}
+
+/* Portal the dialog directly into body. Closed or nonmodal dialogs never select a sheet. */
+dialog.yr-preview:not([open]) { display: none; }
+@media screen {
+  dialog.yr-preview:modal {
+    box-sizing: border-box;
+    inline-size: min(72rem, 96vw);
+    max-inline-size: none;
+    max-block-size: 94vh;
+    max-block-size: 94dvh;
+    padding: 0;
+    border: none;
+    border-radius: .75rem;
+    overflow: auto;
+    overscroll-behavior: contain;
+    box-shadow: 0 1rem 4rem rgb(0 0 0 / .24);
+  }
+  dialog.yr-preview::backdrop { background: rgb(12 24 38 / .55); }
+  dialog.yr-preview .yr-toolbar {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 1;
+    padding-block: .75rem;
+    background: var(--yr-canvas);
+    border-block-end: 1px solid var(--yr-frame);
+  }
+  dialog.yr-preview > .yr-report { padding-block-start: 0; }
+  dialog.yr-preview .yr-toolbar :is(h1, h2) { margin: 0; flex: 1 1 14rem; font-size: 1.125rem; }
+  dialog.yr-preview .yr-toolbar button {
+    border: 1px solid currentColor;
+    border-radius: .375rem;
+    min-block-size: 2.75rem;
+    padding: .5rem .875rem;
+    background: var(--yr-surface);
+    color: var(--yr-ink);
+    font: inherit;
+    cursor: pointer;
+  }
+  dialog.yr-preview .yr-toolbar button:disabled { cursor: not-allowed; opacity: .6; }
+  @media (max-height: 28rem) {
+    dialog.yr-preview .yr-toolbar { position: static; }
+  }
+}
+@media print {
+  html:has(> body > dialog.yr-preview:modal), body:has(> dialog.yr-preview:modal) {
+    display: block !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    background: white !important;
+    color-scheme: light !important;
+  }
+  body:has(> dialog.yr-preview:modal) { visibility: hidden !important; }
+  :is(html:has(> body > dialog.yr-preview:modal), body:has(> dialog.yr-preview:modal))::before,
+  :is(html:has(> body > dialog.yr-preview:modal), body:has(> dialog.yr-preview:modal))::after,
+  body:has(> dialog.yr-preview:modal) > :not(dialog.yr-preview:modal),
+  body > dialog.yr-preview:modal::backdrop { display: none !important; }
+  body > dialog.yr-preview:modal {
+    visibility: visible !important;
+    position: absolute !important;
+    inset: 0 auto auto 0 !important;
+    box-sizing: border-box;
+    width: 100% !important;
+    height: auto !important;
+    max-width: none !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    overflow: visible !important;
+    box-shadow: none !important;
+  }
+  /* The top layer does not propagate a descendant's named page to the page root. */
+  body:has(> dialog.yr-preview:modal > .yr-report[data-orientation="portrait"]) { page: yr-portrait; }
+  body:has(> dialog.yr-preview:modal > .yr-report[data-orientation="landscape"]) { page: yr-landscape; }
+  body:has(> dialog.yr-preview:modal > .yr-report[data-orientation="portrait"][data-folios="true"]) { page: yr-portrait-numbered; }
+  body:has(> dialog.yr-preview:modal > .yr-report[data-orientation="landscape"][data-folios="true"]) { page: yr-landscape-numbered; }
 }

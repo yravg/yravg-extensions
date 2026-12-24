@@ -5,7 +5,7 @@ import { chartTokens } from '@yravg/extensions/charts';
 
 const css = readFileSync(new URL(import.meta.resolve('@yravg/extensions/reports.css')), 'utf8');
 const keys = `report toolbar page header eyebrow title subtitle meta metrics metric section heading
-  figure scroll table numeric note footer keep break screen print subject legend`.split(/\s+/);
+  figure scroll table numeric note footer keep break screen print subject legend preview`.split(/\s+/);
 assert(Object.isFrozen(reportClasses));
 for (const key of keys) {
   assert.equal(reportClasses[key], `yr-${key}`);
