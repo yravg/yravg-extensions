@@ -21,6 +21,7 @@ PLAYWRIGHT_MODULE=<path to playwright/index.mjs> npm run test:canvas-smoke. Upda
 
 | Item | State | Evidence |
 |---|---|---|
+| Browser distribution | verified 25-Dec-2026 | [Offline consumer gate](../standards/consumer-check.md); public entry points protected; private source and worktree files excluded. |
 | EXT-001 repo + JS copy + Rust core | done | first commit; npm test: 86 + 15 pass, cases current; cargo test: 102 cases equal; clippy clean; wasm32 builds |
 | EXT-002..006 | open | docs/ARCHITECTURE.md |
 | EXT-007 People & Access shared (`yravg-access-core`, `js/access`, `js/ui/people-access.js`, `sign-in.js`) | done 09-Dec-2026 | cargo test: access 15 + parity 1 (65 cases); clippy + fmt clean; npm test: access-feedback 14 pass; byte-identical hash + cookie vs Clausarium (Python-computed vectors); example `reference_adapter` runs |

@@ -40,11 +40,28 @@
     "./project-scope": "./js/project-scope.js"
   },
   "scripts": {
-    "test": "node js/tests/test-plg-manifest.mjs && node js/tests/test-plg-shared-runtime.mjs && node js/tests/test-cases-parity.mjs && node js/tests/test-access-feedback.mjs && node js/tests/test-canvas.mjs && node js/tests/test-charts.mjs && node js/tests/test-reports.mjs && node js/tests/test-project-scope.mjs",
+    "test": "node js/tests/test-plg-manifest.mjs && node js/tests/test-plg-shared-runtime.mjs && node js/tests/test-cases-parity.mjs && node js/tests/test-access-feedback.mjs && node js/tests/test-canvas.mjs && node js/tests/test-charts.mjs && node js/tests/test-reports.mjs && node js/tests/test-project-scope.mjs && node js/tests/consumer-public.mjs",
     "test:canvas-smoke": "node js/tests/smoke-canvas-check.mjs",
-    "test:reports-smoke": "node js/tests/smoke-reports.mjs"
+    "test:reports-smoke": "node js/tests/smoke-reports.mjs",
+    "test:consumer": "node js/tests/consumer-public.mjs"
   },
   "dependencies": {
     "fflate": "^0.8.3"
-  }
+  },
+  "files": [
+    "js/access",
+    "js/adapters",
+    "js/canvas",
+    "js/charts",
+    "js/feedback",
+    "js/io",
+    "js/package",
+    "js/project-scope.js",
+    "js/reports",
+    "js/runtime",
+    "js/sdk",
+    "js/ui",
+    "docs/standards",
+    "docs/adopt-access-and-feedback.md"
+  ]
 }

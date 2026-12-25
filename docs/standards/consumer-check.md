@@ -1,0 +1,8 @@
+# Adopt a verified shared revision
+
+Use the private Git repository and a full, reviewed commit ID for `@yravg/extensions`. Keep the lockfile with the app. This is not a public registry release. A library push alone never updates a consumer.
+
+1. In the library, run `npm ci` and `npm test` with Node 24+ and npm. `npm run test:consumer` also works alone after installation. It packs the actual artifact and installs it under a fresh temporary project with lifecycle scripts disabled and the network disabled for npm. Keep the normal npm cache from `npm ci` available for `fflate`.
+2. The test loads every declared JS export and reads each CSS export from the installed package, checks the CLI target and exercises report attributes, signed values and stale requests. `js/tests/public-exports.json` records the baseline consumers may depend on. Add new stable names there; do not silently remove old names. Keep the `files` list narrow. Worktrees, tests, agents, Rust source and handoff notes do not belong in the browser package.
+3. Import only public entry points. Start with [reports](reports.md), [charts](charts.md) and [project request scope](project-scope.md). For browser checks run `npm run test:reports-smoke` and `npm run test:canvas-smoke` with `PLAYWRIGHT_MODULE` pointing to an installed Playwright. The package test is not a visual test.
+4. In the consuming app, pin the verified SHA, install from the lockfile and rerun its own UI checks before release. Keep permissions, data selection, persistence and sensitive operations in the app. Check language switching, keyboard flow, small viewports, dark-to-paper conversion and a project switch during a request. Roll back by restoring the prior pin and lockfile together.
