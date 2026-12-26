@@ -22,6 +22,7 @@
     "./feedback/rules": "./js/feedback/rules.js",
     "./ui/people-access": "./js/ui/people-access.js",
     "./ui/feedback-inbox": "./js/ui/feedback-inbox.js",
+    "./ui/workspace.css": "./js/ui/workspace.css",
     "./ui/sign-in": "./js/ui/sign-in.js",
     "./ui/access-feedback.css": "./js/ui/access-feedback.css",
     "./adapters/reference-access-feedback": "./js/adapters/reference-access-feedback.js",

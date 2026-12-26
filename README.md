@@ -12,6 +12,8 @@ runtime and SDK every app plugs into through an adapter, an app-neutral Rust cor
 
 ## What is here
 
+[Canvas-first workspace](docs/standards/workspace.md) · Compare Workspace, Browser and Studio with a reusable brainstorming prompt, CSS and an interactive schedule example.
+
 | Part | Path | What it is | Tests |
 |---|---|---|---|
 | Rust core | `crates/yravg-ext-core` | Keys, app ids, semver and its order, package paths, size limits, error codes, the core manifest check (`validate_core`). Pure data and checks, builds for wasm, no `unsafe`, no `unwrap`. | `cargo test`: 102 cases match the JS answers in `cases/core-cases.json` |

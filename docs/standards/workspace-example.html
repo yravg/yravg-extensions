@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Canvas-first workspace · Sample schedule</title>
+<link rel="stylesheet" href="../../js/ui/workspace.css">
+<style>
+body{margin:0;height:100dvh}
+button,select,input{font:inherit;padding:7px 10px;border:1px solid var(--edge);border-radius:5px;background:white;color:inherit;cursor:pointer}
+button:hover,[aria-pressed=true]{background:var(--active);color:var(--accent)}
+.yr-nav button{display:block;width:100%;text-align:left;border:0;padding:12px}
+.yr-tool{padding:16px}
+.yr-tool input{width:5em}
+.yr-panels .yr-canvas{padding:24px;background:#f4f7f8}
+h1{font-size:21px;margin:0 0 24px}
+#rows{min-width:340px;background:repeating-linear-gradient(90deg,#fff 0 calc(10% - 1px),var(--edge) 0 10%);padding:16px 0}
+#rows button{display:block;margin-block:8px;border-left:4px solid var(--accent);text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+small{color:#516570}
+</style>
+<div class="yr-workspace" data-layout="workspace">
+<header class="yr-bar">
+<button id="browse" aria-controls="nav">Views</button>
+<strong style="margin-right:auto">Harbour / Sample plan</strong>
+<select aria-label="Layout" id="layout"><option value="workspace">Workspace</option><option value="browser">Browser</option><option value="studio">Studio</option></select>
+<button id="inspect" aria-controls="tool">Inspector</button>
+</header>
+<div class="yr-panels">
+<nav class="yr-nav" id="nav" aria-label="Views"><button>Schedule</button><button>Activity list</button></nav>
+<main class="yr-canvas"><small>WEEK 01–10 · FICTIONAL</small><h1></h1><div id="rows"></div><p aria-live="polite"></p></main>
+<aside class="yr-tool" id="tool"><small>INSPECTOR</small><h2></h2>
+<label>Duration <input type="number" min="1" required> weeks</label>
+<p><button id="preview">Preview change</button></p>
+<section hidden><output></output><p><button id="apply">Apply</button> <button id="cancel">Cancel</button></p></section>
+</aside>
+</div></div>
+<script type="module">
+const $ = selector => document.querySelector(selector);
+const tasks = [['Survey',0,4],['Design',2,5],['Review',6,4]];
+let selected = 0, view = 0;
+const narrow = matchMedia('(max-width:800px)');
+function panels(nav, tool) {
+  $('#nav').hidden = !nav;
+  $('#tool').hidden = !tool;
+  $('#browse').setAttribute('aria-expanded',nav);
+  $('#inspect').setAttribute('aria-expanded',tool);
+}
+function layout() {
+  const mode = $('#layout').value;
+  $('.yr-workspace').dataset.layout = mode;
+  $('#browse').hidden = mode === 'browser';
+  panels(mode === 'browser' || (mode === 'workspace' && !narrow.matches), !narrow.matches);
+}
+$('#layout').onchange = layout;
+narrow.onchange = layout;
+$('#browse').onclick = () => panels($('#nav').hidden,!narrow.matches && !$('#tool').hidden);
+$('#inspect').onclick = () => panels(!$('#nav').hidden && (!narrow.matches || $('#browse').hidden),$('#tool').hidden);
+function render() {
+  $('#rows').replaceChildren(...tasks.map(([name,start,weeks],i) => {
+    const b = document.createElement('button');
+    b.textContent = name + ' · ' + weeks + 'w';
+    b.setAttribute('aria-pressed',i === selected);
+    if (!view) {
+      b.style.marginLeft = start*10+'%';
+      b.style.width = weeks*10+'%';
+    } else b.style.width = '100%';
+    b.onclick = () => {
+      selected = i;
+      reset();
+      render();
+      panels(!$('#nav').hidden && (!narrow.matches || $('#browse').hidden),true);
+      $('input').focus();
+    };
+    return b;
+  }));
+  $('main p').textContent = 'Selected · '+tasks[selected][0];
+}
+function reset() {
+  const [name,start,weeks] = tasks[selected];
+  $('h2').textContent = name;
+  $('input').max = 10-start;
+  $('input').value = weeks;
+  $('section').hidden = true;
+}
+document.querySelectorAll('nav button').forEach((b,i) => b.onclick = () => {
+  view = i;
+  $('h1').textContent = b.textContent;
+  document.querySelectorAll('nav button').forEach(item => item.setAttribute('aria-pressed',item === b));
+  if (!$('#browse').hidden && (narrow.matches || $('#layout').value === 'studio')) {
+    panels(false,!$('#tool').hidden);
+    $('#browse').focus();
+  }
+  render();
+});
+$('input').oninput = () => $('section').hidden = true;
+$('#preview').onclick = () => {
+  if (!$('input').reportValidity()) return;
+  $('output').textContent = tasks[selected][2]+' → '+$('input').value+' weeks';
+  $('section').hidden = false;
+};
+$('#cancel').onclick = reset;
+$('#apply').onclick = () => {
+  tasks[selected][2] = $('input').valueAsNumber;
+  reset();
+  render();
+};
+layout();
+reset();
+$('nav button').click();
+</script>
+</html>

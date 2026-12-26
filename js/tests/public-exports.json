@@ -27,5 +27,6 @@
   "./ui/access-feedback.css",
   "./ui/feedback-inbox",
   "./ui/people-access",
-  "./ui/sign-in"
+  "./ui/sign-in",
+  "./ui/workspace.css"
 ]
