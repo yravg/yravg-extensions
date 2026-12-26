@@ -37,3 +37,11 @@ cargo build --release --target wasm32-unknown-unknown -p yravg-ext-core
 After changing a neutral rule in JS, run `node js/tests/gen-cases.mjs` (or `gen-access-feedback-cases.mjs`,
 `gen-screens-cases.mjs`) and make Rust pass the new cases. The canvas smoke test runs the check in a real browser:
 `PLAYWRIGHT_MODULE=<path to playwright/index.mjs> npm run test:canvas-smoke`.
+
+## Canvas-first brainstorming skill
+
+Copy [canvas-first-workspace](skills/canvas-first-workspace/SKILL.md) from a checkout into your skills directory.
+For a first Codex install run `mkdir -p ~/.codex/skills && cp -R skills/canvas-first-workspace ~/.codex/skills/`.
+In the target app, start a new chat and try:
+
+> $canvas-first-workspace Compare the activity editor for changing a duration. Show Before and all three layouts in the existing app. Recommend one.

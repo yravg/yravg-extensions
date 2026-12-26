@@ -1,0 +1,4 @@
+interface:
+  display_name: "Canvas-first Workspace"
+  short_description: "Compare three Methorium-inspired layouts in your app"
+  default_prompt: "Use $canvas-first-workspace to brainstorm this screen in Workspace, Browser and Studio layouts and recommend a default."
