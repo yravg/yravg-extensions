@@ -4,6 +4,7 @@
 
 ```
 Repo github.com/yravg/yravg-extensions (private), branch main. Read AGENTS.md, then docs/ARCHITECTURE.md (cards) and this file.
+For UI brainstorming read skills/canvas-first-workspace/SKILL.md and test the comparison at two widths.
 For workspace adoption read docs/standards/workspace.md and compare the three layouts on one existing Screen.
 Run PLAYWRIGHT_MODULE=<path to playwright/index.mjs> node js/tests/smoke-workspace.mjs.
 Canvas board standard (EXT-011) is done: docs/standards/canvas-boards.md, shared code js/canvas/, Rust twin
@@ -24,6 +25,7 @@ PLAYWRIGHT_MODULE=<path to playwright/index.mjs> npm run test:canvas-smoke. Upda
 | Item | State | Evidence |
 |---|---|---|
 | Canvas-first workspace | library done, app adoption open | 8f0a820 · npm test, Rust gates, canvas smoke and workspace smoke at 390/1280 passed. Start with Workspace. Host undo, agent integration and native clients untested. |
+| Brainstorming skill | done | 10122a7 · skill validator and installed copy match passed. Next try a real host comparison. Fresh-chat discovery and app-specific output untested. |
 | Browser distribution | verified 25-Dec-2026 | [Offline consumer gate](../standards/consumer-check.md); public entry points protected; private source and worktree files excluded. |
 | EXT-001 repo + JS copy + Rust core | done | first commit; npm test: 86 + 15 pass, cases current; cargo test: 102 cases equal; clippy clean; wasm32 builds |
 | EXT-002..006 | open | docs/ARCHITECTURE.md |
