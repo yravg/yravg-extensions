@@ -4,6 +4,7 @@ Shared extension contract, runtime and SDK for yravg apps. Private repo. Read `d
 prompt, status, next step), then `docs/ARCHITECTURE.md` (cards EXT-nnn).
 
 ## Rules
+- Canvas-first UI brainstorming and layouts: read docs/standards/workspace.md. Keep domain actions in the host.
 - Rust first for contract and store logic; JS only for what runs in the browser. Every rule that exists in both has
   cases in `cases/` (JS answers) and Rust must match them.
 - No app names in `js/runtime/core.js` (the test checks). App-specific methods, scopes and placements live in the app's adapter.
